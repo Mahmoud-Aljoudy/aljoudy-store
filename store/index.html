@@ -447,6 +447,11 @@ window.addEventListener("error",e=>{try{const m="⚠️ خطأ في الصفحة
     .chip.on{background:#111827;color:#fff;border-color:#111827}
     .chip.sub.on{background:#f59e0b;color:#111827;border-color:#f59e0b}
   </style>
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <meta name="theme-color" content="#f59e0b" />
+  <link rel="icon" type="image/png" href="/icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="/icons/icon-192.png" />
+  <script>if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("/sw.js").catch(function(e){console.warn("SW",e)})})}</script>
 </head>
 <body class="pb-16 md:pb-0">
 
