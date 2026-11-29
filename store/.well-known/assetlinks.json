@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "app.web.aljoudy2026.twa",
+        "sha256_cert_fingerprints": ["62:E1:6F:74:89:65:47:62:ED:CE:1F:EA:8F:A8:88:0C:D2:08:04:50:1B:4F:BE:9F:12:32:C2:C0:02:6A:5F:26"]
+      }
+    }]
