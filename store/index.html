@@ -689,7 +689,7 @@ window.addEventListener("error",e=>{try{const m="⚠️ خطأ في الصفحة
                 <div class="border-2 border-gray-200 peer-checked:border-red-600 peer-checked:bg-red-50 rounded-xl p-3 text-center transition">
                   <div class="text-lg">📱</div>
                   <div class="text-xs font-black text-red-700 mt-1">فودافون كاش</div>
-                  <div class="text-[10px] text-gray-500">الشحن مقدّماً على الأقل • والباقي عند الاستلام</div>
+                  <div class="text-[10px] text-gray-500">لدفع الفاتورة او علي الاقل مصاريف الشحن</div>
                 </div>
               </label>
 
@@ -1642,7 +1642,7 @@ window.addEventListener("error",e=>{try{const m="⚠️ خطأ في الصفحة
         errEl.classList.toggle('hidden', !(isOverInvoice || isUnderMin));
       }
       const rulesEl = document.getElementById('vfRules');
-      if (rulesEl) rulesEl.innerHTML = `📌 حوّل على رقم <b dir="ltr">${wallet}</b> مبلغ من <b>${minPay.toLocaleString()} ج.م</b> (قيمة الشحن) لحد <b>${total.toLocaleString()} ج.م</b> (الفاتورة كاملة)، والباقي بتدفعه عند الاستلام. بعدها ارفع صورة رسالة التحويل، ولازم يظهر فيها «تم تحويل» والمبلغ ورقم المحفظة.`;
+      if (rulesEl) rulesEl.innerHTML = `📌 مصاريف الشحن ( <b style="color:#d97706;font-size:1.05em">${getCurrentShipping().toLocaleString()} ج.م</b> ) غير مستردة`;
 
       const paid = (rawStr === "" || isNaN(raw) || raw <= 0) ? total : Math.min(total, Math.round(raw));
       const rem = Math.max(0, total - paid);
