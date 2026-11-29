@@ -636,11 +636,11 @@ window.addEventListener("error",e=>{try{const m="⚠️ خطأ في الصفحة
                 </button>
               </div>
               <div class="grid grid-cols-2 gap-2 pt-0.5">
-                <button type="button" onclick="loginCustomerWithProvider('google')" class="bg-white hover:bg-gray-50 text-gray-800 border border-gray-300 text-[11px] font-bold py-1.5 px-2.5 rounded-lg flex items-center justify-center gap-1.5 transition">
+                <button id="chkGoogleBtn" type="button" onclick="loginCustomerWithProvider('google')" class="bg-white hover:bg-gray-50 text-gray-800 border border-gray-300 text-[11px] font-bold py-1.5 px-2.5 rounded-lg flex items-center justify-center gap-1.5 transition">
                   <span class="font-black text-red-600">G</span>
                   <span>متابعة عبر جوجل</span>
                 </button>
-                <button type="button" onclick="loginCustomerWithProvider('facebook')" class="bg-[#1877F2] hover:bg-[#1565D8] text-white text-[11px] font-bold py-1.5 px-2.5 rounded-lg flex items-center justify-center gap-1.5 transition">
+                <button id="chkFbBtn" type="button" onclick="loginCustomerWithProvider('facebook')" class="bg-[#1877F2] hover:bg-[#1565D8] text-white text-[11px] font-bold py-1.5 px-2.5 rounded-lg flex items-center justify-center gap-1.5 transition">
                   <span class="font-black">f</span>
                   <span>متابعة عبر فيسبوك</span>
                 </button>
@@ -1001,7 +1001,7 @@ window.addEventListener("error",e=>{try{const m="⚠️ خطأ في الصفحة
 
       document.getElementById('codBadge').classList.toggle('hidden', !codEnabled);
       document.getElementById('vfBadge').classList.toggle('hidden', !vfEnabled);
-      document.getElementById('codOptionCard').classList.add('hidden'); // الدفع كاش بالكامل متاح فقط كباقي المبلغ بعد عربون فودافون كاش
+      document.getElementById('codOptionCard').classList.toggle('hidden', !codEnabled);
       document.getElementById('vfOptionCard').classList.toggle('hidden', !vfEnabled);
       document.getElementById('ipOptionCard').classList.toggle('hidden', s.enableInstaPay !== true);
 
@@ -2198,6 +2198,10 @@ window.addEventListener("error",e=>{try{const m="⚠️ خطأ في الصفحة
       window._au = au; $a('accEmailBox').classList.toggle('hidden', !(au.email || au.phone)); setRegBy(accRegBy);
       $a('accGoogleBtn').classList.toggle('hidden', !au.google);
       $a('accFbBtn').classList.toggle('hidden', !au.facebook);
+      { const cg = document.getElementById('chkGoogleBtn'), cf = document.getElementById('chkFbBtn');
+        if (cg) cg.classList.toggle('hidden', !au.google);
+        if (cf) cf.classList.toggle('hidden', !au.facebook);
+        if (cg && cf && cg.parentElement) cg.parentElement.style.gridTemplateColumns = (au.google && au.facebook) ? '' : '1fr'; }
       $a('accGuest').classList.toggle('hidden', !!curUser);
       $a('accUser').classList.toggle('hidden', !curUser);
       $a('accountBtnText').textContent = curUser ? ((profile && profile.name) || curUser.displayName || 'حسابي').split(' ')[0] : 'دخول';
