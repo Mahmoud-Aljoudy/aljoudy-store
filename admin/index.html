@@ -857,12 +857,12 @@ window.dPickImages = async inp => {
     }
     msg.textContent = `⏳ جاري معالجة الصورة ${++done} من ${files.length}...`;
     try {
-      const big = await shrink(f, 900, 0.75);
+      const big = await shrink(f, 1600, 0.88);
       let url;
       try {
         url = await uploadBlob(big.blob);
       } catch (_) {
-        const sm = await shrink(f, 480, 0.55);
+        const sm = await shrink(f, 900, 0.72);
         url = sm.url;
         viaDb = true;
       }
