@@ -971,9 +971,11 @@ window.addEventListener("error",e=>{try{const m="⚠️ خطأ في الصفحة
       document.getElementById('topBanner').textContent = s.topBannerText || defaultSettings.topBannerText;
       document.getElementById('storeBrandName').textContent = s.storeName || defaultSettings.storeName;
       document.getElementById('storeSubName').textContent = s.storeSubName || defaultSettings.storeSubName;
-      document.getElementById('heroTitle').innerHTML = (s.heroTitle || defaultSettings.heroTitle).replace(
-        s.storeName || "الچودي",
-        `<span class="text-amber-400">${s.storeName || "الچودي"}</span>`
+      const rawHeroTitle = String(s.heroTitle || defaultSettings.heroTitle);
+      const safeStoreName = String(s.storeName || "الچودي");
+      document.getElementById('heroTitle').innerHTML = esc(rawHeroTitle).replace(
+        esc(safeStoreName),
+        `<span class="text-amber-400">${esc(safeStoreName)}</span>`
       );
       document.getElementById('heroSubtitle').textContent = s.heroSubtitle || defaultSettings.heroSubtitle;
       document.getElementById('heroPriceBadge').textContent = s.heroPriceBadge || defaultSettings.heroPriceBadge;
@@ -1050,13 +1052,18 @@ window.addEventListener("error",e=>{try{const m="⚠️ خطأ في الصفحة
         let cached = null;
         try { cached = JSON.parse(localStorage.getItem(CK) || "null"); } catch (e) {}
         if (ver && cached && cached.ver === ver && Array.isArray(cached.data) && cached.data.length) {
-          products = prep(cached.data); renderProducts();
+          products = prep(cached.data);
+          requestAnimationFrame(() => renderProducts());
         } else {
           const prodSnap = await getDocs(collection(appDb, "products"));
           if (!prodSnap.empty) {
             const raw = prodSnap.docs.map(d => ({ id: d.id, ...d.data() })).filter(p => p.visible !== false && !p.demo);
-            products = prep(raw); renderProducts();
-            try { if (ver) localStorage.setItem(CK, JSON.stringify({ ver, data: raw })); } catch (e) {}
+            products = prep(raw);
+            requestAnimationFrame(() => renderProducts());
+            try {
+              const serialized = JSON.stringify({ ver, data: raw });
+              if (ver && serialized.length < 1800000) localStorage.setItem(CK, serialized);
+            } catch (e) {}
           }
         }
       } catch (err) {
@@ -1512,6 +1519,23 @@ window.addEventListener("error",e=>{try{const m="⚠️ خطأ في الصفحة
       showToast(`تم نسخ الكود: ${fullCode} 📋`);
     };
 
+    function compressReceiptDataUrl(dataUrl, maxWidth = 720, quality = 0.65) {
+      return new Promise(resolve => {
+        const img = new Image();
+        img.onload = () => {
+          const scale = Math.min(1, maxWidth / (img.width || maxWidth));
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.round((img.width || maxWidth) * scale);
+          canvas.height = Math.round((img.height || maxWidth) * scale);
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          resolve(canvas.toDataURL('image/jpeg', quality));
+        };
+        img.onerror = () => resolve(dataUrl);
+        img.src = dataUrl;
+      });
+    }
+
     let vodafoneScreenshotDataUrl = "";
 
     window.handleVodafoneScreenshotChange = function(inputEl) {
@@ -1567,7 +1591,7 @@ window.addEventListener("error",e=>{try{const m="⚠️ خطأ في الصفحة
             return;
           }
 
-          vodafoneScreenshotDataUrl = dataUrl;
+          vodafoneScreenshotDataUrl = await compressReceiptDataUrl(dataUrl, 720, 0.65);
           vodafonePaymentConfirmed = true;
           vodafoneReceiptVerified = true;
           vodafoneVerifiedAmount = expectedAmount;
@@ -1847,9 +1871,10 @@ window.addEventListener("error",e=>{try{const m="⚠️ خطأ في الصفحة
         uid: curUser ? curUser.uid : "",
         instapaySender: method === 'إنستا باي' ? (document.getElementById('ipSender')?.value || "").trim() : "",
         instapayRef: method === 'إنستا باي' ? (document.getElementById('ipRef')?.value || "").trim() : "",
-        pointsUsed: getPointsUsed(subtotal),
-        pointsDiscount: getPointsDiscount(subtotal),
+        pointsUsed: curUser ? Math.min(availPts(), getPointsUsed(subtotal)) : 0,
+        pointsDiscount: curUser ? getPointsDiscount(subtotal) : 0,
         pointsEarned: 0,
+        pointsGranted: false,
         createdAt: createdAtIso
       };
 
@@ -2040,13 +2065,22 @@ window.addEventListener("error",e=>{try{const m="⚠️ خطأ في الصفحة
         saveCustomerProfile(mergedProfile);
         applyCustomerToForm(mergedProfile);
 
-        if (appDb && (mergedProfile.email || mergedProfile.phone || mergedProfile.name)) {
+        if (appDb && user && user.uid) {
           try {
-            const docKey = encodeURIComponent((mergedProfile.email || mergedProfile.phone || displayName).toLowerCase());
-            await setDoc(doc(appDb, "customers", docKey), {
-              ...mergedProfile,
-              updatedAt: new Date().toISOString()
-            }, { merge: true });
+            const custRef = doc(appDb, "customers", user.uid);
+            const existingSnap = await getDoc(custRef);
+            if (!existingSnap.exists()) {
+              await setDoc(custRef, {
+                ...mergedProfile,
+                points: 0,
+                updatedAt: new Date().toISOString()
+              });
+            } else {
+              await updateDoc(custRef, {
+                ...mergedProfile,
+                updatedAt: new Date().toISOString()
+              });
+            }
           } catch (fsErr) {
             console.error("Customer firestore save error:", fsErr);
           }
