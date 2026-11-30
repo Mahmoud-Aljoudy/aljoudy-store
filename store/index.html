@@ -809,6 +809,7 @@ window.addEventListener("error",e=>{try{const m="⚠️ خطأ في الصفحة
         <div class="aspect-square max-h-72 w-full rounded-xl overflow-hidden bg-gray-100 border">
           <img id="detailProdImage" src="" alt="" class="w-full h-full object-cover" />
         </div>
+        <div id="detailProdThumbs" class="flex gap-2 overflow-x-auto hidden"></div>
         <div id="detailProdPath" class="text-[11px] font-bold text-amber-700"></div>
         <div class="flex flex-wrap items-baseline gap-2.5">
           <span id="detailProdPrice" class="text-xl font-black text-gray-900">0 ج.م</span>
@@ -2082,6 +2083,13 @@ window.addEventListener("error",e=>{try{const m="⚠️ خطأ في الصفحة
       const imgEl = document.getElementById('detailProdImage');
       imgEl.src = prodImg(p); imgEl.onerror = function() { this.onerror = null; this.src = artFor(p); };
       imgEl.alt = p.name || "";
+      { const th = document.getElementById('detailProdThumbs'), list = (Array.isArray(p.images) && p.images.length) ? p.images : (p.image ? [p.image] : []);
+        if (list.length > 1) {
+          imgEl.src = list[0];
+          th.innerHTML = list.map((u, i) => `<img src="${esc(u)}" data-i="${i}" class="w-14 h-14 rounded-lg object-cover border-2 shrink-0 cursor-pointer ${i === 0 ? 'border-amber-500' : 'border-transparent'}" />`).join('');
+          th.onclick = e => { const t = e.target.closest('img'); if (!t) return; imgEl.src = t.src; th.querySelectorAll('img').forEach(x => x.classList.replace('border-amber-500', 'border-transparent')); t.classList.replace('border-transparent', 'border-amber-500'); };
+          th.classList.remove('hidden');
+        } else { th.classList.add('hidden'); th.innerHTML = ''; } }
 
       document.getElementById('detailProdPrice').textContent = `${Number(p.price || 0).toLocaleString()} ج.م`;
 
