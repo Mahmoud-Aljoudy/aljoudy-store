@@ -857,12 +857,13 @@ window.dPickImages = async inp => {
     }
     msg.textContent = `⏳ جاري معالجة الصورة ${++done} من ${files.length}...`;
     try {
-      const big = await shrink(f, 1600, 0.88);
       let url;
       try {
+        const big = await shrink(f, 1600, 0.88);
         url = await uploadBlob(big.blob);
       } catch (_) {
-        const sm = await shrink(f, 900, 0.72);
+        // حل مجاني بدون Storage: ضغط متوازن يحافظ على وضوح الصورة داخل Firestore
+        const sm = await shrink(f, 1100, 0.78);
         url = sm.url;
         viaDb = true;
       }
@@ -878,7 +879,7 @@ window.dPickImages = async inp => {
   if (!dImgs.length && failed) {
     msg.textContent = "⚠️ تعذر معالجة الصور المختارة — جرّب صورة JPG أو PNG أخرى";
   } else if (viaDb) {
-    msg.textContent = "ℹ️ تم حفظ الصور مضغوطة داخل قاعدة البيانات";
+    msg.textContent = "✓ تم تجهيز الصور بجودة محسّنة (مجاني) — اضغط حفظ لتثبيتها";
   } else {
     msg.textContent = "✓ تم تجهيز الصور — اضغط حفظ لتثبيتها";
   }
@@ -897,7 +898,7 @@ window.dUpdate = () => {
 window.saveDetail = async () => {
   const name = $("d_name").value.trim(); if (!name) return toast("اكتب اسم الصنف", true);
   if ($("d_img").value.trim()) dAddUrl();
-  if (JSON.stringify(dImgs).length > 850000) return toast("الصور كبيرة جداً، قلل عددها", true);
+  if (JSON.stringify(dImgs).length > 920000) return toast("حجم الصور كبيرة لقاعدة البيانات المجانية — قلل عدد الصور أو اختر صورة أصغر", true);
   const code = $("d_code").value.trim(); if (code && dupSet(editingId || "", code).has(code)) return toast(`خطأ: الكود (${code}) مكرر`, true);
   const price = num($("d_price").value), discount = num($("d_disc").value);
   const sec = $("d_sec").value, grp = $("d_group").value, sub = $("d_sub").value;
