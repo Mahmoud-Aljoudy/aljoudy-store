@@ -740,44 +740,99 @@ function dRenderImgs() {
 window.dDelImg = i => { dImgs.splice(i, 1); dRenderImgs(); };
 window.dMainImg = i => { const [u] = dImgs.splice(i, 1); dImgs.unshift(u); dRenderImgs(); };
 window.dAddUrl = () => { const u = $("d_img").value.trim(); if (!u) return; if (dImgs.length >= MAX_IMGS) return toast("الحد الأقصى " + MAX_IMGS + " صور", true); dImgs.push(u); $("d_img").value = ""; dRenderImgs(); };
+const withTimeout = (p, ms, label = "timeout") =>
+  Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error(label)), ms))]);
+
 function shrink(file, max, q) {
-  return new Promise((ok, no) => {
+  return withTimeout(new Promise((ok, no) => {
     const r = new FileReader();
-    r.onerror = () => no(new Error("read"));
-    r.onload = () => { const im = new Image(); im.onerror = () => no(new Error("img")); im.onload = () => {
-      const k = Math.min(1, max / Math.max(im.width, im.height)), c = document.createElement("canvas");
-      c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
-      const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0, c.width, c.height);
-      c.toBlob(b => b ? ok({ blob: b, url: c.toDataURL("image/jpeg", q) }) : no(new Error("blob")), "image/jpeg", q);
-    }; im.src = r.result; };
+    r.onerror = () => no(new Error("read-error"));
+    r.onload = () => {
+      const im = new Image();
+      im.onerror = () => no(new Error("decode-error"));
+      im.onload = () => {
+        try {
+          const k = Math.min(1, max / Math.max(im.width || 1, im.height || 1));
+          const c = document.createElement("canvas");
+          c.width = Math.max(1, Math.round((im.width || 1) * k));
+          c.height = Math.max(1, Math.round((im.height || 1) * k));
+          const x = c.getContext("2d");
+          x.fillStyle = "#fff";
+          x.fillRect(0, 0, c.width, c.height);
+          x.drawImage(im, 0, 0, c.width, c.height);
+          c.toBlob(
+            b => b ? ok({ blob: b, url: c.toDataURL("image/jpeg", q) }) : no(new Error("blob-error")),
+            "image/jpeg",
+            q
+          );
+        } catch (err) { no(err); }
+      };
+      im.src = r.result;
+    };
     r.readAsDataURL(file);
-  });
+  }), 10000, "compress-timeout");
 }
-let _stg = null;
+
+let _stgMod = null;
 async function uploadBlob(blob) {
-  if (_stg === false) throw new Error("no storage");
+  if (_stgMod === false) throw new Error("storage-disabled");
   try {
-    const m = await import(`https://www.gstatic.com/firebasejs/${FB_V}/firebase-storage.js`);
-    const r = m.ref(m.getStorage(app), "products/" + Date.now() + "_" + Math.random().toString(36).slice(2, 8) + ".jpg");
-    await m.uploadBytes(r, blob, { contentType: "image/jpeg" });
-    return await m.getDownloadURL(r);
-  } catch (e) { _stg = false; throw e; }
+    if (!_stgMod) {
+      _stgMod = await withTimeout(
+        import(`https://www.gstatic.com/firebasejs/${FB_V}/firebase-storage.js`),
+        6000,
+        "storage-import-timeout"
+      );
+    }
+    const st = _stgMod.getStorage(app);
+    const ref = _stgMod.ref(st, "products/" + Date.now() + "_" + Math.random().toString(36).slice(2, 8) + ".jpg");
+    await withTimeout(_stgMod.uploadBytes(ref, blob, { contentType: "image/jpeg" }), 12000, "upload-timeout");
+    return await withTimeout(_stgMod.getDownloadURL(ref), 8000, "url-timeout");
+  } catch (e) {
+    if (String(e.message || "").includes("import")) _stgMod = false;
+    throw e;
+  }
 }
+
 window.dPickImages = async inp => {
-  const files = [...inp.files]; inp.value = ""; if (!files.length) return;
-  const msg = $("dImgMsg"); let done = 0, viaDb = false;
+  const files = [...(inp.files || [])];
+  inp.value = "";
+  if (!files.length) return;
+  const msg = $("dImgMsg");
+  let done = 0, viaDb = false, failed = 0;
+
   for (const f of files) {
-    if (dImgs.length >= MAX_IMGS) { toast("الحد الأقصى " + MAX_IMGS + " صور", true); break; }
+    if (dImgs.length >= MAX_IMGS) {
+      toast("الحد الأقصى " + MAX_IMGS + " صور", true);
+      break;
+    }
     msg.textContent = `⏳ جاري معالجة الصورة ${++done} من ${files.length}...`;
     try {
-      const big = await shrink(f, 1000, 0.8);
+      const big = await shrink(f, 900, 0.75);
       let url;
-      try { url = await uploadBlob(big.blob); }
-      catch (e) { const sm = await shrink(f, 560, 0.62); url = sm.url; viaDb = true; }
-      dImgs.push(url); dRenderImgs();
-    } catch (e) { toast("تعذر قراءة الصورة: " + f.name, true); }
+      try {
+        url = await uploadBlob(big.blob);
+      } catch (_) {
+        const sm = await shrink(f, 480, 0.55);
+        url = sm.url;
+        viaDb = true;
+      }
+      dImgs.push(url);
+      dRenderImgs();
+    } catch (e) {
+      console.error("Image pick error:", f.name, e);
+      failed++;
+      toast("تعذر معالجة الصورة: " + f.name, true);
+    }
   }
-  msg.textContent = viaDb ? "ℹ️ اتحفظت الصور مضغوطة داخل قاعدة البيانات (التخزين Storage غير مفعّل)" : "✓ تم رفع الصور";
+
+  if (!dImgs.length && failed) {
+    msg.textContent = "⚠️ تعذر معالجة الصور المختارة — جرّب صورة JPG أو PNG أخرى";
+  } else if (viaDb) {
+    msg.textContent = "ℹ️ تم حفظ الصور مضغوطة داخل قاعدة البيانات";
+  } else {
+    msg.textContent = "✓ تم تجهيز الصور — اضغط حفظ لتثبيتها";
+  }
 };
 window.closeDetail = () => { $("detail").classList.add("hidden"); document.body.style.overflow = ""; };
 window.dUpdate = () => {
