@@ -455,20 +455,26 @@ window.addEventListener("error",e=>{try{const m="⚠️ خطأ في الصفحة
   const hash = s => { let h = 7; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; };
   function stockImgs(p, n) {
     n = n || 2;
-    const art = artFor(p);
-    return Array.from({ length: n }, () => art);
+    const kw = imgKw(p);
+    const seed = hash(p.id || p.code || p.name || kw) % 900;
+    const out = [];
+    for (let i = 0; i < n; i++) {
+      out.push(`https://loremflickr.com/480/480/${kw}?lock=${seed * 3 + i + 1}`);
+    }
+    return out;
   }
-  /* بيكمّل صور الصنف لحد صورتين على الأقل ويعوّض أي روابط خارجية غير مضمونة بصورة مضمونة */
+  /* بيكمّل صور الصنف لحد صورتين على الأقل من الإنترنت، ولو فشل تحميل الصورة يتبدّل تلقائياً لـ artFor(p) */
   function withImages(p) {
     const art = artFor(p);
-    const cleanUrl = u => (!u || /loremflickr\.com/i.test(String(u))) ? art : u;
+    const fallback = stockImgs(p, 2);
     let imgs = (Array.isArray(p.images) && p.images.length ? p.images : (p.image ? [p.image] : []))
-      .filter(Boolean)
-      .map(cleanUrl);
-    if (!imgs.length) imgs = [art];
-    while (imgs.length < 2) imgs.push(art);
-    const primary = cleanUrl(p.image) || imgs[0] || art;
-    return { ...p, images: imgs, image: primary };
+      .filter(Boolean);
+    for (let i = 0; imgs.length < 2; i++) {
+      const candidate = fallback[i] || stockImgs(p, i + 3)[i + 2];
+      if (!imgs.includes(candidate)) imgs.push(candidate);
+    }
+    const primary = p.image || imgs[0] || art;
+    return { ...p, images: imgs, image: primary, _artFallback: art };
   }
 
   CATALOG.forEach(p => { p.images = stockImgs(p, 2); p.image = p.images[0]; });
@@ -863,7 +869,7 @@ function dRenderImgs() {
   const fb = cur ? artFor(cur) : NOIMG;
   $("dImgCount").textContent = dImgs.length + "/" + MAX_IMGS;
   $("dImgGrid").innerHTML = dImgs.map((u, i) => {
-    const safeSrc = (!u || /loremflickr\.com/i.test(String(u))) ? fb : u;
+    const safeSrc = u || fb;
     return `<div class="relative aspect-square rounded-xl overflow-hidden border ${i === 0 ? "border-green-500 border-2" : ""}"><img src="${esc(safeSrc)}" onerror="this.onerror=null;this.src='${esc(fb)}'" class="w-full h-full object-cover bg-gray-100" />${i === 0 ? '<span class="absolute bottom-0 inset-x-0 bg-green-600 text-white text-[10px] text-center font-bold">رئيسية</span>' : `<button type="button" onclick="dMainImg(${i})" class="absolute bottom-0 inset-x-0 bg-black/60 text-white text-[10px] text-center font-bold">اجعلها رئيسية</button>`}<button type="button" onclick="dDelImg(${i})" class="absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-red-600 text-white text-xs leading-none">✕</button></div>`;
   }).join("");
 }
