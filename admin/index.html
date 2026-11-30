@@ -5,6 +5,12 @@
 <meta name="robots" content="noindex, nofollow" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>لوحة إدارة الچودي</title>
+<link rel="preconnect" href="https://www.gstatic.com" crossorigin />
+<link rel="preconnect" href="https://firestore.googleapis.com" crossorigin />
+<link rel="preconnect" href="https://loremflickr.com" crossorigin />
+<link rel="modulepreload" href="https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js" />
+<link rel="modulepreload" href="https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js" />
+<link rel="modulepreload" href="https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js" />
 <style id="aljBoot">html.alj-wait body{opacity:0}body{transition:opacity .25s}html.alj-auth-pending #login{opacity:0!important;pointer-events:none!important}</style>
   <script>
   /* تحميل Tailwind بدون ما يوقّف الصفحة — مع مصادر بديلة لو أحدها بطيء/محجوب (زي في مصر) */
@@ -415,7 +421,53 @@ window.addEventListener("error",e=>{try{const m="⚠️ خطأ في الصفحة
     artCache.set(key, uri); return uri;
   }
 
-  window.ALJ = { SECTIONS, CATALOG, classify, artFor, iconOf };
+
+  // ===== صور تلقائية (من الإنترنت) — صورتين على الأقل لكل صنف حسب نوعه =====
+  const IMG_KW = [
+    [/مواليد|أوفرولات|سرير أطفال|بطاطين أطفال|لفافات/, "baby,clothes"],
+    [/روايات|أدب|كتب|تنمية/, "books,library"], [/يونيفورم/, "school,uniform"], [/شنط مدرسية/, "school,backpack"],
+    [/ملايات|أطقم سرير|كوفرت|مفارش سرير|عرايسي|عرائس|باكيدج/, "bedding,bedroom"],
+    [/ألحفة|لحاف/, "duvet,bed"], [/بطاطين|بطانية/, "blanket"], [/مخدات|مخدة/, "pillow"],
+    [/حماية ومراتب|مرتبة/, "mattress"], [/فوط مطبخ|مفارش سفرة|مرايل|جوانتي/, "kitchen,table"], [/فوط|برانص|برنس/, "towel,bathroom"],
+    [/دواسات|ستائر حمام/, "bathroom,interior"], [/ستائر|ستارة/, "curtains,window"], [/سجاد|سجادة/, "carpet,rug"],
+    [/كفرات|أنتريه|ركنة|خداديات/, "sofa,cushion"],
+    [/أحذية|حذاء|كوتشي|صندل/, "shoes,sneakers"], [/فساتين|فستان/, "dress,fashion"], [/عبايات|إسدال/, "abaya,modest,fashion"],
+    [/جينز|بناطيل|بنطلون/, "jeans,pants"], [/قمصان|قميص/, "shirt,fashion"], [/تيشيرت/, "tshirt,fashion"],
+    [/جواكت|جاكيت|سويت|كارديجان/, "jacket,fashion"], [/بيجامات|ترينج|ملابس بيت|روب/, "pajamas,clothing"],
+    [/شورت/, "shorts,clothing"], [/جيبات|جيبة/, "skirt,fashion"], [/بلوزات|توب/, "blouse,fashion"],
+    [/ملابس داخلية|فانلة/, "clothing,cotton"],
+    [/ساعات/, "watch"], [/نظارات|فريمات/, "sunglasses"], [/شنط ظهر|سفر/, "backpack,travel"], [/شنط|حقائب/, "handbag,leather"],
+    [/محافظ|محفظة/, "wallet,leather"], [/أحزمة|حزام/, "belt,leather"], [/كرافت|كبك/, "necktie,suit"], [/كابات|طواقي/, "cap,hat"],
+    [/إكسسوارات شعر|شعر/, "hair,accessories"], [/طرح|إيشارب|شال/, "scarf,hijab"],
+    [/جرابات|موبايل/, "smartphone,case"], [/شواحن|كابلات/, "charger,cable"], [/سماعات/, "headphones"],
+    [/خواتم/, "ring,jewelry"], [/سلاسل/, "necklace,jewelry"], [/أساور/, "bracelet,jewelry"], [/حلقان|حلق/, "earrings,jewelry"], [/إكسسوار/, "jewelry,accessories"],
+    [/كراريس|كشاكيل|دفاتر|نوت بوك|أجندات|بلوكات/, "notebook"], [/أقلام|ماركرز|هايلايتر|أساتيك|برايات/, "pens,stationery"],
+    [/مقلمات/, "pencil,case"], [/هندسية/, "ruler,geometry"], [/لانش|زمزمية/, "lunchbox,bottle"], [/ألوان خشب|شمع/, "colored,pencils"], [/مائية|جواش/, "watercolor,paint"], [/رسم|كانفاس/, "sketchbook,art"], [/صلصال|يدوية/, "clay,craft"],
+    [/ورق/, "paper,office"], [/ملفات|حافظات/, "files,office"], [/دباسات|خرامات/, "stapler,office"],
+    [/لاصق|مقصات/, "scissors,office"], [/حاسبة|حاسبات/, "calculator"], [/ميداليات/, "keychain"],
+  ];
+  const SEC_KW = { "المفروشات": "home,textile", "الملابس": "clothing,fashion", "الإكسسوارات": "accessories,fashion", "المكتبة": "stationery,office" };
+  function imgKw(p) {
+    for (const [re, kw] of IMG_KW) if (re.test(p.sub || "")) return kw;
+    for (const [re, kw] of IMG_KW) if (re.test((p.name || "") + " " + (p.group || ""))) return kw;
+    return SEC_KW[p.section] || "product";
+  }
+  const hash = s => { let h = 7; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; };
+  function stockImgs(p, n) {
+    n = n || 2; const kw = imgKw(p), seed = hash(p.id || p.code || p.name) % 900, out = [];
+    for (let i = 0; i < n; i++) out.push(`https://loremflickr.com/480/480/${kw}?lock=${seed * 3 + i + 1}`);
+    return out;
+  }
+  /* بيكمّل صور الصنف لحد صورتين على الأقل (من غير ما يمسح صوره الأصلية) */
+  function withImages(p) {
+    let imgs = (Array.isArray(p.images) && p.images.length ? p.images : (p.image ? [p.image] : [])).filter(Boolean);
+    if (imgs.length < 2) imgs = imgs.concat(stockImgs(p, 2 - imgs.length + 1).filter(u => !imgs.includes(u))).slice(0, Math.max(2, imgs.length));
+    return { ...p, images: imgs, image: p.image || imgs[0] };
+  }
+
+  CATALOG.forEach(p => { p.images = stockImgs(p, 2); p.image = p.images[0]; });
+
+  window.ALJ = { SECTIONS, CATALOG, classify, artFor, iconOf, stockImgs, withImages };
 })();
 
 </script>
@@ -478,6 +530,7 @@ body{font-family:'Cairo',Tahoma,Arial,sans-serif;background:#f8f9fa;color:#1a1a1
     <button onclick="openDetail(null)" class="tb">+ إضافة</button>
     <button id="demoBtn" onclick="toggleDemo()" class="b bg-purple-50 text-purple-700 py-2"></button>
     <button onclick="exportCSV()" class="b bg-blue-50 text-blue-700 py-2">⬇ Excel</button>
+    <button id="imgBtn" onclick="saveAllImages()" class="b bg-emerald-50 text-emerald-800 py-2">🖼️ حفظ الصور لكل الأصناف</button>
     <button id="seedBtn" onclick="importCatalog()" class="b bg-amber-50 text-amber-800 py-2">📦 استيراد الأصناف الافتراضية</button>
     <button onclick="deleteSelected()" class="b bg-red-50 text-red-700 py-2">🗑 حذف المحدد</button>
   </div>
@@ -554,8 +607,9 @@ const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": 
 const num = (v, f = 0) => { if (v === "" || v == null) return f; const x = Number(String(v).replace(/,/g, "").trim()); return Number.isFinite(x) ? x : f; };
 const fmt = v => Math.round(num(v)).toLocaleString();
 const NOIMG = "data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27/%3E";
-const { SECTIONS, CATALOG, classify, artFor } = window.ALJ;
-const img = p => `src="${esc(p.image || artFor(p))}" onerror="this.onerror=null;this.src='${NOIMG}'"`;
+const { SECTIONS, CATALOG, classify, artFor, withImages } = window.ALJ;
+const img = p => `src="${esc((p.images && p.images[0]) || p.image || artFor(p))}" loading="lazy" decoding="async" onerror="imgFb(this,'${p.id}')"`;
+window.imgFb = (el, id) => { const p = byId(id), n = (+el.dataset.n || 0) + 1; el.dataset.n = n; const alt = p && p.images && p.images[n]; if (alt && n < 2) { el.src = alt; return; } el.onerror = null; el.src = p ? artFor(p) : NOIMG; };
 const U = "https://images.unsplash.com/photo-";
 const dt = s => { try { return new Date(s).toLocaleString("ar-EG", { dateStyle: "short", timeStyle: "short" }); } catch (e) { return ""; } };
 let items = [], orders = [], custs = [], S = {}, selected = new Set(), editingId = null, tab = "p", oFlt = "all", toastT;
@@ -602,7 +656,7 @@ window.doLogin = async () => {
   }
 };
 window.doReset = async () => { const m = $("lEmail").value.trim(); if (!m) return ($("lErr").textContent = "اكتب الإيميل الأول"); try { await sendPasswordResetEmail(auth, m); $("lErr").textContent = "تم إرسال رابط تغيير كلمة المرور"; } catch (e) { $("lErr").textContent = authErr(e); } };
-window.doLogout = async () => { _bootedUid = null; await signOut(auth); };
+window.doLogout = async () => { _bootedUid = null; try { localStorage.removeItem("alj_admin_products_v1"); } catch (e) {} await signOut(auth); };
 document.documentElement.classList.add("alj-auth-pending");
 setTimeout(() => document.documentElement.classList.remove("alj-auth-pending"), 2500);
 onAuthStateChanged(auth, async u => {
@@ -630,11 +684,12 @@ onAuthStateChanged(auth, async u => {
 const defaults = CATALOG;
 const demoRows = [["طقم سرير جاكار 6 قطع (تجريبي)", "مفروشات", 900, 700, 0, 10], ["لحاف فايبر مزدوج اقتصادي", "لحاف", 850, 880, 100, 8], ["بطانية صوف ناعمة سادة", "بطاطين", 600, 560, 50, 15], ["مفرش سرير مطرز", "مفروشات", 450, 330, 0, 20], ["مخدة طبية ميموري فوم", "مخدات", 300, 0, 0, 12]];
 const demoItems = () => demoRows.map((r, i) => ({ id: "demo_" + (i + 1), demo: true, name: r[0], category: r[1], code: "T" + (i + 1), price: r[2], cost: r[3], discount: r[4], oldPrice: r[4] ? r[2] + r[4] : 0, stock: r[5], description: "منتج تجريبي للاختبار.", colors: ["أبيض", "بيج"], badge: "", image: U + "1629949009765-40fc74c9ec21?auto=format&fit=crop&w=300&q=80", visible: true }));
-function norm(p) {
+function norm0(p) {
   const price = num(p.price), discount = num(p.discount, p.oldPrice > price ? num(p.oldPrice) - price : 0);
   return classify({ ...p, id: String(p.id), code: String(p.code ?? "").trim(), price, discount, oldPrice: discount > 0 ? price + discount : 0, cost: num(p.cost), stock: num(p.stock), visible: p.visible !== false,
     colors: Array.isArray(p.colors) ? p.colors : String(p.colors || "").split(/[,،]/).map(s => s.trim()).filter(Boolean), description: p.description || "", badge: p.badge || "", image: p.image || "", images: Array.isArray(p.images) ? p.images : (p.image ? [p.image] : []) });
 }
+const norm = p => withImages(norm0(p));
 const byId = id => items.find(p => p.id === String(id));
 const bumpVer = () => setDoc(doc(db, "settings", "store"), { catalogVer: Date.now() }, { merge: true }).catch(e => console.warn("catalogVer", e));
 async function sync(p) { if (p.demo) return; const { cost, ...pub } = p; await setDoc(doc(db, "products", p.id), pub, { merge: true }); await setDoc(doc(db, "product_costs", p.id), { cost }, { merge: true }); bumpVer(); }
@@ -664,14 +719,29 @@ window.deleteSelected = async () => {
     items = items.filter(p => !selected.has(p.id)); selected.clear(); renderList(); toast(`✓ تم حذف ${ids.length} صنف`);
   } catch (e) { fail(e, "تعذر الحذف"); }
 };
+const CACHE_KEY = "alj_admin_products_v1";
+const readCache = () => { try { const c = JSON.parse(localStorage.getItem(CACHE_KEY) || "null"); return c && Array.isArray(c.data) && c.data.length ? c.data : null; } catch (e) { return null; } };
+const writeCache = () => { try { const s = JSON.stringify({ t: Date.now(), data: items.filter(p => !p.demo) }); if (s.length < 3500000) localStorage.setItem(CACHE_KEY, s); } catch (e) {} };
 async function loadProducts() {
   const demos = items.filter(p => p.demo), costs = {};
-  const ps = await getDocs(collection(db, "products"));
-  try { (await getDocs(collection(db, "product_costs"))).forEach(d => costs[d.id] = d.data().cost); } catch (e) { console.warn(e); }
+  /* المنتجات والتكاليف بيتحمّلوا مع بعض (بدل واحد ورا التاني) */
+  const [ps] = await Promise.all([
+    getDocs(collection(db, "products")),
+    getDocs(collection(db, "product_costs")).then(s => s.forEach(d => costs[d.id] = d.data().cost)).catch(e => console.warn(e)),
+  ]);
   if (ps.empty) { items = defaults.map(norm); try { await syncMany(items); toast(`✓ تم رفع ${items.length} صنف افتراضي`); } catch (e) { fail(e, "تعذر رفع الأصناف الأولية"); } }
   else items = ps.docs.map(d => norm({ ...d.data(), id: d.id, cost: costs[d.id] }));
   items = [...items, ...demos];
+  writeCache();
 }
+window.saveAllImages = async () => {
+  const list = items.filter(p => !p.demo);
+  if (!list.length) return toast("مفيش أصناف", true);
+  if (!confirm(`هيتم حفظ صورتين على الأقل لكل صنف (${list.length} صنف) — الأصناف اللي ليها صور بالفعل مش هتتغير. متابعة؟`)) return;
+  const btn = $("imgBtn"); btn.disabled = true; btn.textContent = "⏳ جاري الحفظ...";
+  try { await syncMany(list); writeCache(); toast(`✓ تم حفظ الصور لـ ${list.length} صنف`); } catch (e) { fail(e, "تعذر حفظ الصور"); }
+  btn.disabled = false; btn.textContent = "🖼️ حفظ الصور لكل الأصناف";
+};
 
 // ===== حساب الربح =====
 function calc(p) {
@@ -715,9 +785,9 @@ function visibleItems() {
   const q = $("q").value.trim().toLowerCase(), f = $("flt").value, fs = $("fSec").value, fg = $("fGrp").value;
   return items.filter(p => (!q || [p.name, p.code, p.sub, p.group, p.section].some(x => String(x).toLowerCase().includes(q))) && (f === "all" || calc(p).st === f) && (!fs || fs === "all" || p.section === fs) && (!fg || fg === "all" || p.group === fg));
 }
-let showN = 100;
-window.moreRows = () => { showN += 100; renderList(); };
-window.resetList = () => { showN = 100; renderList(); };
+let showN = 30;
+window.moreRows = () => { showN += 50; renderList(); };
+window.resetList = () => { showN = 30; renderList(); };
 function renderList() {
   const l = visibleItems(), shown = l.slice(0, showN);
   $("list").innerHTML = l.length ? shown.map(card).join("") + (l.length > showN ? `<button onclick="moreRows()" class="w-full tb">عرض المزيد (${l.length - showN} صنف متبقي) ↓</button>` : "") + `<div class="text-center text-[11px] text-gray-400 font-bold">عرض ${shown.length} من ${l.length} صنف</div>` : `<div class="text-center text-gray-500 font-bold py-8">لا توجد منتجات</div>`;
@@ -1021,9 +1091,18 @@ window.setTab = t => {
 };
 window.renderList = renderList;
 async function boot() {
-  try { const s = await getDoc(doc(db, "settings", "store")); if (s.exists()) S = s.data(); } catch (e) { console.warn(e); }
+  /* 1) عرض فوري من آخر نسخة محفوظة على الجهاز */
+  const cached = readCache(); let shownFromCache = false;
+  if (cached) { try { items = cached.map(norm); initFilters(); renderList(); renderTabs(); shownFromCache = true; } catch (e) { console.warn(e); } }
+  /* 2) تحميل كل حاجة مع بعض بدل ما تستنى واحدة ورا التانية */
+  const pSet = getDoc(doc(db, "settings", "store")).then(s => { if (s.exists()) S = s.data(); }).catch(e => console.warn(e));
+  const pOrd = loadOrders();
   try { await loadProducts(); } catch (e) { fail(e, "تعذر تحميل المنتجات"); }
-  initFilters(); renderList(); await loadOrders(); renderTabs(); loadCusts();
+  const dirty = items.some(p => $("code_" + p.id) && isDirty(p));
+  if (!shownFromCache) initFilters();
+  if (!(shownFromCache && dirty)) renderList();
+  renderTabs();
+  await Promise.all([pSet, pOrd]); renderTabs(); loadCusts();
   if (!window._poll) window._poll = setInterval(async () => {
     if (document.hidden) return;
     const n = orders.length;
