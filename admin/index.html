@@ -503,7 +503,16 @@ body{font-family:'Cairo',Tahoma,Arial,sans-serif;background:#f8f9fa;color:#1a1a1
     <button onclick="saveDetail()" class="bg-emerald-600 text-xs font-black px-4 py-1.5 rounded-lg">💾 حفظ</button>
   </div></div>
   <div class="max-w-xl mx-auto p-4 space-y-3 text-xs">
-    <div class="flex gap-3 items-center"><img id="dImgPrev" class="w-24 h-24 rounded-xl object-cover bg-gray-200 border" /><div class="flex-1"><label class="font-bold">رابط الصورة</label><input id="d_img" oninput="dUpdate()" class="fld" dir="ltr" /></div></div>
+    <div class="rounded-2xl border bg-white p-3 space-y-2">
+      <div class="flex items-center justify-between"><label class="font-bold">صور الصنف <span class="text-gray-400 font-normal">(الأولى هي الرئيسية)</span></label><span id="dImgCount" class="text-gray-500"></span></div>
+      <div id="dImgGrid" class="grid grid-cols-4 gap-2"></div>
+      <div class="flex gap-2">
+        <label class="flex-1 text-center bg-amber-500 text-white font-black py-2 rounded-xl cursor-pointer">📷 رفع صور من الجهاز<input id="d_file" type="file" accept="image/*" multiple class="hidden" onchange="dPickImages(this)" /></label>
+      </div>
+      <div class="flex gap-2"><input id="d_img" class="fld" dir="ltr" placeholder="أو الصق رابط صورة" /><button type="button" onclick="dAddUrl()" class="px-3 rounded-xl bg-gray-800 text-white font-black">إضافة</button></div>
+      <div id="dImgMsg" class="text-[11px] text-gray-500"></div>
+    </div>
+    <img id="dImgPrev" class="hidden" />
     <div><label class="font-bold">اسم الصنف</label><input id="d_name" class="fld" /></div>
     <div class="grid grid-cols-3 gap-2"><div><label class="font-bold">القسم الرئيسي</label><select id="d_sec" onchange="dFillGroups()" class="fld"></select></div><div><label class="font-bold">الفئة</label><select id="d_group" onchange="dFillSubs()" class="fld"></select></div><div><label class="font-bold">النوع</label><select id="d_sub" class="fld"></select></div></div>
     <div class="grid grid-cols-2 gap-2"><div><label class="font-bold">الكود</label><input id="d_code" oninput="dUpdate()" class="fld" dir="ltr" /></div><div><label class="font-bold">المخزون</label><input id="d_stock" type="number" oninput="dUpdate()" class="fld" /></div></div>
@@ -575,7 +584,7 @@ const demoItems = () => demoRows.map((r, i) => ({ id: "demo_" + (i + 1), demo: t
 function norm(p) {
   const price = num(p.price), discount = num(p.discount, p.oldPrice > price ? num(p.oldPrice) - price : 0);
   return classify({ ...p, id: String(p.id), code: String(p.code ?? "").trim(), price, discount, oldPrice: discount > 0 ? price + discount : 0, cost: num(p.cost), stock: num(p.stock), visible: p.visible !== false,
-    colors: Array.isArray(p.colors) ? p.colors : String(p.colors || "").split(/[,،]/).map(s => s.trim()).filter(Boolean), description: p.description || "", badge: p.badge || "", image: p.image || "" });
+    colors: Array.isArray(p.colors) ? p.colors : String(p.colors || "").split(/[,،]/).map(s => s.trim()).filter(Boolean), description: p.description || "", badge: p.badge || "", image: p.image || "", images: Array.isArray(p.images) ? p.images : (p.image ? [p.image] : []) });
 }
 const byId = id => items.find(p => p.id === String(id));
 const bumpVer = () => setDoc(doc(db, "settings", "store"), { catalogVer: Date.now() }, { merge: true }).catch(e => console.warn("catalogVer", e));
@@ -718,13 +727,62 @@ window.openDetail = id => {
   const p = id ? byId(id) : norm({ id: "", name: "", section: fs.name, group: fg.name, sub: fg.subs[0][0], sizes: fg.sizes || [], colors: fs.colors || [] }); if (!p) return;
   dSetPath(p); $("d_sizes").value = (p.sizes || []).join("، ");
   $("dTitle").textContent = id ? p.name : "إضافة صنف جديد";
-  Object.entries({ d_name: p.name, d_code: p.code, d_stock: p.stock, d_cost: p.cost, d_price: p.price, d_disc: p.discount, d_desc: p.description, d_colors: p.colors.join("، "), d_badge: p.badge, d_img: p.image }).forEach(([k, v]) => $(k).value = v ?? "");
+  Object.entries({ d_name: p.name, d_code: p.code, d_stock: p.stock, d_cost: p.cost, d_price: p.price, d_disc: p.discount, d_desc: p.description, d_colors: p.colors.join("، "), d_badge: p.badge, d_img: "" }).forEach(([k, v]) => $(k).value = v ?? "");
+  dImgs = (Array.isArray(p.images) && p.images.length ? p.images : (p.image ? [p.image] : [])).slice(); dRenderImgs(); $("dImgMsg").textContent = "";
   $("d_visible").checked = p.visible; $("dDelete").classList.toggle("hidden", !id); $("detail").classList.remove("hidden"); document.body.style.overflow = "hidden"; $("detail").scrollTop = 0; dUpdate();
+};
+let dImgs = [];
+const MAX_IMGS = 6;
+function dRenderImgs() {
+  $("dImgCount").textContent = dImgs.length + "/" + MAX_IMGS;
+  $("dImgGrid").innerHTML = dImgs.map((u, i) => `<div class="relative aspect-square rounded-xl overflow-hidden border ${i === 0 ? "border-green-500 border-2" : ""}"><img src="${esc(u)}" class="w-full h-full object-cover" />${i === 0 ? '<span class="absolute bottom-0 inset-x-0 bg-green-600 text-white text-[10px] text-center font-bold">رئيسية</span>' : `<button type="button" onclick="dMainImg(${i})" class="absolute bottom-0 inset-x-0 bg-black/60 text-white text-[10px] text-center font-bold">اجعلها رئيسية</button>`}<button type="button" onclick="dDelImg(${i})" class="absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-red-600 text-white text-xs leading-none">✕</button></div>`).join("");
+}
+window.dDelImg = i => { dImgs.splice(i, 1); dRenderImgs(); };
+window.dMainImg = i => { const [u] = dImgs.splice(i, 1); dImgs.unshift(u); dRenderImgs(); };
+window.dAddUrl = () => { const u = $("d_img").value.trim(); if (!u) return; if (dImgs.length >= MAX_IMGS) return toast("الحد الأقصى " + MAX_IMGS + " صور", true); dImgs.push(u); $("d_img").value = ""; dRenderImgs(); };
+function shrink(file, max, q) {
+  return new Promise((ok, no) => {
+    const r = new FileReader();
+    r.onerror = () => no(new Error("read"));
+    r.onload = () => { const im = new Image(); im.onerror = () => no(new Error("img")); im.onload = () => {
+      const k = Math.min(1, max / Math.max(im.width, im.height)), c = document.createElement("canvas");
+      c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
+      const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0, c.width, c.height);
+      c.toBlob(b => b ? ok({ blob: b, url: c.toDataURL("image/jpeg", q) }) : no(new Error("blob")), "image/jpeg", q);
+    }; im.src = r.result; };
+    r.readAsDataURL(file);
+  });
+}
+let _stg = null;
+async function uploadBlob(blob) {
+  if (_stg === false) throw new Error("no storage");
+  try {
+    const m = await import(`https://www.gstatic.com/firebasejs/${FB_V}/firebase-storage.js`);
+    const r = m.ref(m.getStorage(app), "products/" + Date.now() + "_" + Math.random().toString(36).slice(2, 8) + ".jpg");
+    await m.uploadBytes(r, blob, { contentType: "image/jpeg" });
+    return await m.getDownloadURL(r);
+  } catch (e) { _stg = false; throw e; }
+}
+window.dPickImages = async inp => {
+  const files = [...inp.files]; inp.value = ""; if (!files.length) return;
+  const msg = $("dImgMsg"); let done = 0, viaDb = false;
+  for (const f of files) {
+    if (dImgs.length >= MAX_IMGS) { toast("الحد الأقصى " + MAX_IMGS + " صور", true); break; }
+    msg.textContent = `⏳ جاري معالجة الصورة ${++done} من ${files.length}...`;
+    try {
+      const big = await shrink(f, 1000, 0.8);
+      let url;
+      try { url = await uploadBlob(big.blob); }
+      catch (e) { const sm = await shrink(f, 560, 0.62); url = sm.url; viaDb = true; }
+      dImgs.push(url); dRenderImgs();
+    } catch (e) { toast("تعذر قراءة الصورة: " + f.name, true); }
+  }
+  msg.textContent = viaDb ? "ℹ️ اتحفظت الصور مضغوطة داخل قاعدة البيانات (التخزين Storage غير مفعّل)" : "✓ تم رفع الصور";
 };
 window.closeDetail = () => { $("detail").classList.add("hidden"); document.body.style.overflow = ""; };
 window.dUpdate = () => {
   const cost = num($("d_cost").value), price = num($("d_price").value), disc = num($("d_disc").value), stock = num($("d_stock").value), code = $("d_code").value.trim();
-  $("dImgPrev").src = $("d_img").value.trim() || (editingId && byId(editingId) ? artFor(byId(editingId)) : NOIMG); $("dImgPrev").onerror = function () { this.onerror = null; this.src = NOIMG; };
+  
   $("d_code").classList.toggle("is-duplicate", dupSet(editingId || "", code).has(code));
   const c = calc({ cost, price }), row = (a, b, cls = "") => `<div class="flex justify-between py-1 border-b border-black/5"><span>${a}</span><b class="${cls}">${b}</b></div>`;
   const th = { none: ["bg-gray-100", "أدخل سعر الشراء عشان أحسب الربح"], loss: ["bg-red-50 text-red-800 border border-red-200", "🔻 الصنف ده بيخسّرك"], even: ["bg-gray-100", "⚖️ مفيش ربح ولا خسارة"], low: ["bg-amber-50 text-amber-900 border border-amber-200", "⚠️ بيكسب بس الهامش ضعيف (أقل من 10%)"], win: ["bg-green-50 text-green-900 border border-green-200", "✅ الصنف ده بيكسب معاك"] }[c.st];
@@ -734,11 +792,13 @@ window.dUpdate = () => {
 };
 window.saveDetail = async () => {
   const name = $("d_name").value.trim(); if (!name) return toast("اكتب اسم الصنف", true);
+  if ($("d_img").value.trim()) dAddUrl();
+  if (JSON.stringify(dImgs).length > 850000) return toast("الصور كبيرة جداً، قلل عددها", true);
   const code = $("d_code").value.trim(); if (code && dupSet(editingId || "", code).has(code)) return toast(`خطأ: الكود (${code}) مكرر`, true);
   const price = num($("d_price").value), discount = num($("d_disc").value);
   const sec = $("d_sec").value, grp = $("d_group").value, sub = $("d_sub").value;
   const data = { name, section: sec, group: grp, sub, category: sub, icon: window.ALJ.iconOf(sec, grp, sub), sizes: $("d_sizes").value.split(/[,،]/).map(s => s.trim()).filter(Boolean), code, stock: num($("d_stock").value), cost: num($("d_cost").value), price, discount, oldPrice: discount > 0 ? price + discount : 0, description: $("d_desc").value.trim(),
-    colors: $("d_colors").value.split(/[,،]/).map(s => s.trim()).filter(Boolean), badge: $("d_badge").value.trim(), image: $("d_img").value.trim(), visible: $("d_visible").checked };
+    colors: $("d_colors").value.split(/[,،]/).map(s => s.trim()).filter(Boolean), badge: $("d_badge").value.trim(), image: dImgs[0] || "", images: dImgs.slice(), visible: $("d_visible").checked };
   const p = editingId ? { ...byId(editingId), ...data } : norm({ ...data, id: "p_" + Date.now() });
   try { await sync(p); } catch (e) { return fail(e); }
   if (editingId) Object.assign(byId(editingId), p); else items.unshift(p);
