@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>الچودي | مفروشات • ملابس • إكسسوارات • مكتبة</title>
   <meta name="description" content="متجر الچودي: مفروشات، ملابس رجالي وحريمي وأطفال، إكسسوارات، وأدوات مكتبية — شحن لجميع المحافظات والدفع عند الاستلام." />
+  <link rel="preconnect" href="https://loremflickr.com" crossorigin />
   <style id="aljBoot">html.alj-wait body{opacity:0}body{transition:opacity .25s}</style>
   <script>
   /* تحميل Tailwind بدون ما يوقّف الصفحة — مع مصادر بديلة لو أحدها بطيء/محجوب (زي في مصر) */
@@ -415,7 +416,53 @@ window.addEventListener("error",e=>{try{const m="⚠️ خطأ في الصفحة
     artCache.set(key, uri); return uri;
   }
 
-  window.ALJ = { SECTIONS, CATALOG, classify, artFor, iconOf };
+
+  // ===== صور تلقائية (من الإنترنت) — صورتين على الأقل لكل صنف حسب نوعه =====
+  const IMG_KW = [
+    [/مواليد|أوفرولات|سرير أطفال|بطاطين أطفال|لفافات/, "baby,clothes"],
+    [/روايات|أدب|كتب|تنمية/, "books,library"], [/يونيفورم/, "school,uniform"], [/شنط مدرسية/, "school,backpack"],
+    [/ملايات|أطقم سرير|كوفرت|مفارش سرير|عرايسي|عرائس|باكيدج/, "bedding,bedroom"],
+    [/ألحفة|لحاف/, "duvet,bed"], [/بطاطين|بطانية/, "blanket"], [/مخدات|مخدة/, "pillow"],
+    [/حماية ومراتب|مرتبة/, "mattress"], [/فوط مطبخ|مفارش سفرة|مرايل|جوانتي/, "kitchen,table"], [/فوط|برانص|برنس/, "towel,bathroom"],
+    [/دواسات|ستائر حمام/, "bathroom,interior"], [/ستائر|ستارة/, "curtains,window"], [/سجاد|سجادة/, "carpet,rug"],
+    [/كفرات|أنتريه|ركنة|خداديات/, "sofa,cushion"],
+    [/أحذية|حذاء|كوتشي|صندل/, "shoes,sneakers"], [/فساتين|فستان/, "dress,fashion"], [/عبايات|إسدال/, "abaya,modest,fashion"],
+    [/جينز|بناطيل|بنطلون/, "jeans,pants"], [/قمصان|قميص/, "shirt,fashion"], [/تيشيرت/, "tshirt,fashion"],
+    [/جواكت|جاكيت|سويت|كارديجان/, "jacket,fashion"], [/بيجامات|ترينج|ملابس بيت|روب/, "pajamas,clothing"],
+    [/شورت/, "shorts,clothing"], [/جيبات|جيبة/, "skirt,fashion"], [/بلوزات|توب/, "blouse,fashion"],
+    [/ملابس داخلية|فانلة/, "clothing,cotton"],
+    [/ساعات/, "watch"], [/نظارات|فريمات/, "sunglasses"], [/شنط ظهر|سفر/, "backpack,travel"], [/شنط|حقائب/, "handbag,leather"],
+    [/محافظ|محفظة/, "wallet,leather"], [/أحزمة|حزام/, "belt,leather"], [/كرافت|كبك/, "necktie,suit"], [/كابات|طواقي/, "cap,hat"],
+    [/إكسسوارات شعر|شعر/, "hair,accessories"], [/طرح|إيشارب|شال/, "scarf,hijab"],
+    [/جرابات|موبايل/, "smartphone,case"], [/شواحن|كابلات/, "charger,cable"], [/سماعات/, "headphones"],
+    [/خواتم/, "ring,jewelry"], [/سلاسل/, "necklace,jewelry"], [/أساور/, "bracelet,jewelry"], [/حلقان|حلق/, "earrings,jewelry"], [/إكسسوار/, "jewelry,accessories"],
+    [/كراريس|كشاكيل|دفاتر|نوت بوك|أجندات|بلوكات/, "notebook"], [/أقلام|ماركرز|هايلايتر|أساتيك|برايات/, "pens,stationery"],
+    [/مقلمات/, "pencil,case"], [/هندسية/, "ruler,geometry"], [/لانش|زمزمية/, "lunchbox,bottle"], [/ألوان خشب|شمع/, "colored,pencils"], [/مائية|جواش/, "watercolor,paint"], [/رسم|كانفاس/, "sketchbook,art"], [/صلصال|يدوية/, "clay,craft"],
+    [/ورق/, "paper,office"], [/ملفات|حافظات/, "files,office"], [/دباسات|خرامات/, "stapler,office"],
+    [/لاصق|مقصات/, "scissors,office"], [/حاسبة|حاسبات/, "calculator"], [/ميداليات/, "keychain"],
+  ];
+  const SEC_KW = { "المفروشات": "home,textile", "الملابس": "clothing,fashion", "الإكسسوارات": "accessories,fashion", "المكتبة": "stationery,office" };
+  function imgKw(p) {
+    for (const [re, kw] of IMG_KW) if (re.test(p.sub || "")) return kw;
+    for (const [re, kw] of IMG_KW) if (re.test((p.name || "") + " " + (p.group || ""))) return kw;
+    return SEC_KW[p.section] || "product";
+  }
+  const hash = s => { let h = 7; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; };
+  function stockImgs(p, n) {
+    n = n || 2; const kw = imgKw(p), seed = hash(p.id || p.code || p.name) % 900, out = [];
+    for (let i = 0; i < n; i++) out.push(`https://loremflickr.com/480/480/${kw}?lock=${seed * 3 + i + 1}`);
+    return out;
+  }
+  /* بيكمّل صور الصنف لحد صورتين على الأقل (من غير ما يمسح صوره الأصلية) */
+  function withImages(p) {
+    let imgs = (Array.isArray(p.images) && p.images.length ? p.images : (p.image ? [p.image] : [])).filter(Boolean);
+    if (imgs.length < 2) imgs = imgs.concat(stockImgs(p, 2 - imgs.length + 1).filter(u => !imgs.includes(u))).slice(0, Math.max(2, imgs.length));
+    return { ...p, images: imgs, image: p.image || imgs[0] };
+  }
+
+  CATALOG.forEach(p => { p.images = stockImgs(p, 2); p.image = p.images[0]; });
+
+  window.ALJ = { SECTIONS, CATALOG, classify, artFor, iconOf, stockImgs, withImages };
 })();
 
 </script>
@@ -949,7 +996,7 @@ window.addEventListener("error",e=>{try{const m="⚠️ خطأ في الصفحة
       }
     };
 
-    const { SECTIONS, CATALOG, classify, artFor } = window.ALJ;
+    const { SECTIONS, CATALOG, classify, artFor, withImages } = window.ALJ;
     const fallbackProducts = CATALOG;
 
     let appDb = null;
@@ -962,7 +1009,7 @@ window.addEventListener("error",e=>{try{const m="⚠️ خطأ في الصفحة
     let selectedSizes = {};
     const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const prodImg = p => p.image || artFor(p);
-    window.imgFallback = function(el, id) { el.onerror = null; const p = products.find(x => String(x.id) === String(id)); el.src = p ? artFor(p) : ''; };
+    window.imgFallback = function(el, id) { const p = products.find(x => String(x.id) === String(id)), n = (+el.dataset.n || 0) + 1; el.dataset.n = n; const alt = p && p.images && p.images[n]; if (alt && n < 2) { el.src = alt; return; } el.onerror = null; el.src = p ? artFor(p) : ''; };
 
     function applySettingsToUI() {
       const s = storeSettings;
@@ -1048,7 +1095,7 @@ window.addEventListener("error",e=>{try{const m="⚠️ خطأ في الصفحة
         paintAccount();
         // الأصناف بتتحفظ على جهاز العميل، ومش بتتحمّل تاني من Firebase إلا لو الأدمن غيّر حاجة (catalogVer)
         const ver = storeSettings.catalogVer || 0, CK = "aljoudy_products_cache_v2";
-        const prep = list => list.filter(p => p.visible !== false && !p.demo).map(p => classify({ ...p, price: Number(p.price) || 0, oldPrice: Number(p.oldPrice) || 0, colors: Array.isArray(p.colors) ? p.colors : [] }));
+        const prep = list => list.filter(p => p.visible !== false && !p.demo).map(p => withImages(classify({ ...p, price: Number(p.price) || 0, oldPrice: Number(p.oldPrice) || 0, colors: Array.isArray(p.colors) ? p.colors : [] })));
         let cached = null;
         try { cached = JSON.parse(localStorage.getItem(CK) || "null"); } catch (e) {}
         if (ver && cached && cached.ver === ver && Array.isArray(cached.data) && cached.data.length) {
