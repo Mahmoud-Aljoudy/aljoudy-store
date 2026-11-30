@@ -5,7 +5,7 @@
 <meta name="robots" content="noindex, nofollow" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>لوحة إدارة الچودي</title>
-<style id="aljBoot">html.alj-wait body{opacity:0}body{transition:opacity .25s}</style>
+<style id="aljBoot">html.alj-wait body{opacity:0}body{transition:opacity .25s}html.alj-auth-pending #login{opacity:0!important;pointer-events:none!important}</style>
   <script>
   /* تحميل Tailwind بدون ما يوقّف الصفحة — مع مصادر بديلة لو أحدها بطيء/محجوب (زي في مصر) */
   (function(){
@@ -444,10 +444,11 @@ body{font-family:'Cairo',Tahoma,Arial,sans-serif;background:#f8f9fa;color:#1a1a1
 <body class="min-h-screen pb-10">
 
 <!-- شاشة الدخول -->
-<div id="login" class="fixed inset-0 z-50 royal-dark flex items-center justify-center p-4">
+<div id="login" class="fixed inset-0 z-50 royal-dark flex items-center justify-center p-4 transition-opacity duration-150">
   <div class="bg-white rounded-2xl w-full max-w-sm p-6 space-y-3">
     <div class="w-14 h-14 rounded-full gold-gradient flex items-center justify-center font-black text-2xl mx-auto">چ</div>
     <h1 class="text-center font-black text-lg">دخول لوحة الإدارة</h1>
+    <p class="text-[11px] text-center text-gray-500 font-bold">مسموح لحسابات الأدمن المعتمدة فقط</p>
     <input id="lEmail" type="email" dir="ltr" placeholder="البريد الإلكتروني" class="fld" />
     <input id="lPass" type="password" dir="ltr" placeholder="كلمة المرور" class="fld" onkeydown="if(event.key==='Enter')doLogin()" />
     <button onclick="doLogin()" class="w-full bg-amber-500 hover:bg-amber-600 font-black py-2.5 rounded-xl text-sm">دخول</button>
@@ -572,10 +573,58 @@ const fail = (e, what) => { console.error(e); toast(`⚠️ ${what || "تعذر 
 
 // ===== الدخول =====
 const authErr = e => ({ "auth/invalid-credential": "الإيميل أو كلمة المرور غير صحيحة", "auth/invalid-email": "إيميل غير صالح", "auth/too-many-requests": "محاولات كتير، حاول بعد شوية" }[e.code] || e.code || e.message);
-window.doLogin = async () => { $("lErr").textContent = ""; try { await signInWithEmailAndPassword(auth, $("lEmail").value.trim(), $("lPass").value); } catch (e) { $("lErr").textContent = authErr(e); } };
+// قائمة حسابات الأدمن المعتمدة لدخول لوحة الإدارة
+const ADMIN_EMAILS = [
+  "mohamed_soliman50@yahoo.com",
+  "modoloka67@gmail.com"
+].map(e => e.trim().toLowerCase());
+
+const isAuthorizedAdmin = u => {
+  if (!u || !u.email) return false;
+  if (!ADMIN_EMAILS.length) return true;
+  return ADMIN_EMAILS.includes(String(u.email).trim().toLowerCase());
+};
+let _bootedUid = null;
+
+window.doLogin = async () => {
+  $("lErr").textContent = "";
+  const em = $("lEmail").value.trim();
+  const pw = $("lPass").value;
+  if (!em || !pw) return ($("lErr").textContent = "اكتب البريد الإلكتروني وكلمة المرور");
+  try {
+    const cred = await signInWithEmailAndPassword(auth, em, pw);
+    if (!isAuthorizedAdmin(cred.user)) {
+      await signOut(auth);
+      $("lErr").textContent = "هذا الحساب غير مصرح له بالدخول إلى لوحة الإدارة";
+    }
+  } catch (e) {
+    $("lErr").textContent = authErr(e);
+  }
+};
 window.doReset = async () => { const m = $("lEmail").value.trim(); if (!m) return ($("lErr").textContent = "اكتب الإيميل الأول"); try { await sendPasswordResetEmail(auth, m); $("lErr").textContent = "تم إرسال رابط تغيير كلمة المرور"; } catch (e) { $("lErr").textContent = authErr(e); } };
-window.doLogout = () => signOut(auth);
-onAuthStateChanged(auth, u => { $("login").classList.toggle("hidden", !!u); $("who").textContent = u ? u.email : ""; if (u) boot(); });
+window.doLogout = async () => { _bootedUid = null; await signOut(auth); };
+document.documentElement.classList.add("alj-auth-pending");
+setTimeout(() => document.documentElement.classList.remove("alj-auth-pending"), 2500);
+onAuthStateChanged(auth, async u => {
+  document.documentElement.classList.remove("alj-auth-pending");
+  if (u && !isAuthorizedAdmin(u)) {
+    _bootedUid = null;
+    await signOut(auth);
+    $("login").classList.remove("hidden");
+    $("who").textContent = "";
+    $("lErr").textContent = "تم رفض الدخول — هذا الحساب ليس حساب الأدمن المعتمد";
+    return;
+  }
+  const ok = !!u;
+  $("login").classList.toggle("hidden", ok);
+  $("who").textContent = ok ? u.email : "";
+  if (ok && _bootedUid !== u.uid) {
+    _bootedUid = u.uid;
+    boot();
+  } else if (!ok) {
+    _bootedUid = null;
+  }
+});
 
 // ===== المنتجات: البيانات =====
 const defaults = CATALOG;
