@@ -1065,15 +1065,29 @@ window.addEventListener("error",e=>{try{const m="⚠️ خطأ في الصفحة
       updateCartUI();
     }
 
+    // كاش الأصناف في IndexedDB: مساحته كبيرة وتكفي الكتالوج كله بالصور، عشان الزائر يشوف المنتجات الحقيقية فورًا من تاني زيارة
+    function idbOpen() {
+      return new Promise((res, rej) => {
+        const rq = indexedDB.open("aljoudy_cache", 1);
+        rq.onupgradeneeded = () => rq.result.createObjectStore("kv");
+        rq.onsuccess = () => res(rq.result);
+        rq.onerror = () => rej(rq.error);
+      });
+    }
+    async function idbGet(k) {
+      try { const db = await idbOpen(); return await new Promise(res => { const t = db.transaction("kv").objectStore("kv").get(k); t.onsuccess = () => res(t.result ?? null); t.onerror = () => res(null); }); } catch (e) { return null; }
+    }
+    function idbSet(k, v) {
+      idbOpen().then(db => new Promise(res => { const t = db.transaction("kv", "readwrite").objectStore("kv").put(v, k); t.onsuccess = t.onerror = () => res(); })).catch(() => {});
+    }
+
     async function initStore() {
       applySettingsToUI();
-      renderProducts();
-
       const hasConfig = firebaseConfig.apiKey && !firebaseConfig.apiKey.startsWith("__");
-      if (!hasConfig) return;
+      if (!hasConfig) { renderProducts(); return; }
 
       try {
-        if (!(await loadFirebase())) { console.error("Firebase failed to load"); return; }
+        if (!(await loadFirebase())) { console.error("Firebase failed to load"); renderProducts(); return; }
         const app = initializeApp(firebaseConfig);
         appDb = getFirestore(app);
         appAuth = getAuth(app);
@@ -1096,25 +1110,32 @@ window.addEventListener("error",e=>{try{const m="⚠️ خطأ في الصفحة
         // الأصناف بتتحفظ على جهاز العميل، ومش بتتحمّل تاني من Firebase إلا لو الأدمن غيّر حاجة (catalogVer)
         const ver = storeSettings.catalogVer || 0, CK = "aljoudy_products_cache_v3";
         const prep = list => list.filter(p => p.visible !== false && !p.demo).map(p => withImages(classify({ ...p, price: Number(p.price) || 0, oldPrice: Number(p.oldPrice) || 0, colors: Array.isArray(p.colors) ? p.colors : [] })));
-        let cached = null;
-        try { cached = JSON.parse(localStorage.getItem(CK) || "null"); } catch (e) {}
+        let cached = await idbGet(CK);
+        if (!cached) { try { cached = JSON.parse(localStorage.getItem(CK) || "null"); } catch (e) {} }
         if (ver && cached && cached.ver === ver && Array.isArray(cached.data) && cached.data.length) {
           products = prep(cached.data);
           requestAnimationFrame(() => renderProducts());
         } else {
+          // أثناء تحميل الكتالوج (أول زيارة أو بعد تغيير) بنعرض خانات تحميل بدل المنتجات التجريبية
+          const gridEl = document.getElementById('productsGrid');
+          if (gridEl) gridEl.innerHTML = Array.from({ length: 10 }).map(() => '<div class="bg-white rounded-2xl border border-gray-200 overflow-hidden shadow-xs animate-pulse"><div class="bg-gray-200" style="aspect-ratio:1/1"></div><div class="p-3 space-y-2"><div class="h-3 bg-gray-200 rounded w-3/4"></div><div class="h-3 bg-gray-200 rounded w-1/2"></div></div></div>').join('');
           const prodSnap = await getDocs(collection(appDb, "products"));
           if (!prodSnap.empty) {
             const raw = prodSnap.docs.map(d => ({ id: d.id, ...d.data() })).filter(p => p.visible !== false && !p.demo);
             products = prep(raw);
             requestAnimationFrame(() => renderProducts());
+            if (ver) idbSet(CK, { ver, data: raw });
             try {
               const serialized = JSON.stringify({ ver, data: raw });
               if (ver && serialized.length < 1800000) localStorage.setItem(CK, serialized);
             } catch (e) {}
+          } else {
+            renderProducts();
           }
         }
       } catch (err) {
         console.error("Firestore init error:", err);
+        renderProducts();
       }
     }
 
