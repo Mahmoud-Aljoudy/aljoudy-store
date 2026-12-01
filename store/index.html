@@ -512,7 +512,7 @@ window.addEventListener("error",e=>{try{const m="⚠️ خطأ في الصفحة
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
       <div class="flex items-center justify-between h-16 sm:h-20 gap-3">
         
-        <div class="flex items-center gap-2.5 shrink-0">
+        <a href="/" onclick="goHome();return false;" title="الصفحة الرئيسية" aria-label="الصفحة الرئيسية" class="flex items-center gap-2.5 shrink-0 cursor-pointer">
           <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-full gold-gradient flex items-center justify-center text-gray-900 font-black text-xl shadow">
             چ
           </div>
@@ -520,7 +520,7 @@ window.addEventListener("error",e=>{try{const m="⚠️ خطأ في الصفحة
             <h1 id="storeBrandName" class="text-base sm:text-xl font-black text-gray-900 leading-tight">الچودي</h1>
             <p id="storeSubName" class="text-[11px] sm:text-xs font-bold text-amber-600">للمفروشات الملكية</p>
           </div>
-        </div>
+        </a>
 
         <div class="hidden md:flex flex-1 max-w-xl mx-6">
           <div class="relative w-full">
@@ -1164,7 +1164,7 @@ window.addEventListener("error",e=>{try{const m="⚠️ خطأ في الصفحة
       if (sizes.length && !selectedSizes[p.id]) selectedSizes[p.id] = sizes[0];
       const sel = (arr, map, lbl) => `<div class="min-w-0"><label class="text-[10px] text-gray-500 block mb-0.5">${lbl}</label><select onchange="${map}['${p.id}']=this.value" class="w-full text-[11px] border border-gray-200 rounded-lg px-1.5 py-1 bg-gray-50 font-semibold text-gray-700">${arr.map(c => `<option value="${esc(c)}" ${(map === 'selectedColors' ? selectedColors : selectedSizes)[p.id] === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></div>`;
       return `
-        <div class="bg-white rounded-2xl border border-gray-200 overflow-hidden shadow-xs hover:shadow-lg transition flex flex-col ${extra}">
+        <div data-pid="${p.id}" class="bg-white rounded-2xl border border-gray-200 overflow-hidden shadow-xs hover:shadow-lg transition flex flex-col ${extra}">
           <div class="relative aspect-square bg-gray-100 overflow-hidden group cursor-pointer" onclick="openProductDetail('${p.id}')">
             <img src="${esc(prodImg(p))}" onerror="imgFallback(this,'${p.id}')" alt="${esc(p.name)}" loading="lazy" class="w-full h-full object-cover group-hover:scale-105 transition duration-300" />
             ${p.badge ? `<span class="absolute top-2 right-2 bg-gray-900/90 text-amber-300 text-[10px] sm:text-xs font-bold px-2 py-0.5 rounded-full">${esc(p.badge)}</span>` : ''}
@@ -1257,6 +1257,15 @@ window.addEventListener("error",e=>{try{const m="⚠️ خطأ في الصفحة
       document.getElementById('productCounter').textContent = `${list.length} منتج`;
       document.getElementById('productsGrid').innerHTML = list.length ? list.map(p => productCard(p)).join('')
         : `<div class="col-span-full text-center py-12 text-gray-500 font-bold">لا توجد منتجات هنا حالياً.</div>`;
+    };
+
+    window.goHome = function() {
+      try {
+        closeProductDetail();
+        const si = document.getElementById('searchInput'); if (si) si.value = '';
+        const mi = document.getElementById('mobileSearchInput'); if (mi) mi.value = '';
+        goSection(-1);
+      } catch (e) { location.href = '/'; }
     };
 
     window.goSection = function(i = -1, j = -1, k = -1) {
@@ -2193,6 +2202,62 @@ window.addEventListener("error",e=>{try{const m="⚠️ خطأ في الصفحة
       else { const ta = document.createElement('textarea'); ta.value = url; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); note(true); } catch (e) { note(false); } ta.remove(); }
       window.open(wa, '_blank');
     };
+
+    // قائمة "فتح في صفحة جديدة": ضغطة مطوّلة على الموبايل أو كليك يمين على الكمبيوتر
+    (function() {
+      const st = document.createElement('style');
+      st.textContent = '[data-pid] img{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}';
+      document.head.appendChild(st);
+      let menuEl = null, lpTimer = null, lpCard = null, lpPos = null, suppressClick = false;
+      const pageUrl = id => 'https://aljoudy2026.web.app/p/' + encodeURIComponent(id) + '.html';
+      function closeMenu() { if (menuEl) { menuEl.remove(); menuEl = null; } }
+      function showMenu(x, y, id) {
+        closeMenu();
+        menuEl = document.createElement('div');
+        menuEl.dir = 'rtl';
+        menuEl.style.cssText = 'position:fixed;z-index:9999;background:#fff;border:1px solid #e5e7eb;border-radius:14px;box-shadow:0 12px 32px rgba(0,0,0,.22);overflow:hidden;min-width:190px';
+        const a = document.createElement('a');
+        a.href = pageUrl(id); a.target = '_blank'; a.rel = 'noopener';
+        a.style.cssText = 'display:flex;align-items:center;gap:8px;padding:13px 16px;font-size:13px;font-weight:800;color:#111827;text-decoration:none';
+        a.textContent = '📄 فتح المنتج في صفحة جديدة';
+        a.addEventListener('click', () => setTimeout(closeMenu, 150));
+        menuEl.appendChild(a);
+        document.body.appendChild(menuEl);
+        const r = menuEl.getBoundingClientRect();
+        menuEl.style.left = Math.max(8, Math.min(x, window.innerWidth - r.width - 8)) + 'px';
+        menuEl.style.top = Math.max(8, Math.min(y, window.innerHeight - r.height - 8)) + 'px';
+      }
+      const cardOf = e => {
+        if (!e.target || !e.target.closest) return null;
+        if (e.target.closest('select,input,textarea')) return null;
+        return e.target.closest('[data-pid]');
+      };
+      document.addEventListener('click', e => {
+        if (suppressClick) { suppressClick = false; e.preventDefault(); e.stopPropagation(); return; }
+        closeMenu();
+      }, true);
+      document.addEventListener('scroll', closeMenu, true);
+      document.addEventListener('contextmenu', e => {
+        const card = cardOf(e);
+        if (!card) return;
+        e.preventDefault();
+        showMenu(e.clientX, e.clientY, card.getAttribute('data-pid'));
+      });
+      document.addEventListener('touchstart', e => {
+        const card = cardOf(e);
+        if (!card || !e.touches || e.touches.length !== 1) return;
+        lpCard = card; lpPos = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+        clearTimeout(lpTimer);
+        lpTimer = setTimeout(() => {
+          if (lpCard) { suppressClick = true; showMenu(lpPos.x, lpPos.y - 12, lpCard.getAttribute('data-pid')); }
+        }, 500);
+      }, { passive: true });
+      document.addEventListener('touchmove', e => {
+        if (!lpPos || !e.touches || !e.touches[0]) return;
+        if (Math.abs(e.touches[0].clientX - lpPos.x) > 12 || Math.abs(e.touches[0].clientY - lpPos.y) > 12) { clearTimeout(lpTimer); lpCard = null; }
+      }, { passive: true });
+      ['touchend', 'touchcancel'].forEach(ev => document.addEventListener(ev, () => { clearTimeout(lpTimer); lpCard = null; }, { passive: true }));
+    })();
 
     window.openProductDetail = function(productId) {
       const p = products.find(item => String(item.id) === String(productId));
