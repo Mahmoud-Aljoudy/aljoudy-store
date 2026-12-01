@@ -877,9 +877,12 @@ window.addEventListener("error",e=>{try{const m="⚠️ خطأ في الصفحة
             <select id="detailProdSize" class="w-full border border-gray-300 rounded-xl px-3 py-2 text-xs sm:text-sm bg-gray-50 font-bold text-gray-800"></select>
           </div>
         </div>
-        <button id="detailAddToCartBtn" class="w-full bg-gray-900 hover:bg-amber-600 text-white font-black py-3 rounded-xl text-sm transition">
-          أضف للسلة 🛒
-        </button>
+        <div class="flex gap-2">
+          <button id="detailAddToCartBtn" class="flex-1 bg-gray-900 hover:bg-amber-600 text-white font-black py-3 rounded-xl text-sm transition">
+            أضف للسلة 🛒
+          </button>
+          <button id="detailShareBtn" title="شارك المنتج" class="shrink-0 bg-amber-500 hover:bg-amber-600 text-white font-black py-3 px-4 rounded-xl text-sm transition">📤 شارك</button>
+        </div>
       </div>
     </div>
   </div>
@@ -1081,6 +1084,15 @@ window.addEventListener("error",e=>{try{const m="⚠️ خطأ في الصفحة
       idbOpen().then(db => new Promise(res => { const t = db.transaction("kv", "readwrite").objectStore("kv").put(v, k); t.onsuccess = t.onerror = () => res(); })).catch(() => {});
     }
 
+    // فتح منتج من رابط مشاركة (#p=<id>)
+    const openFromHash = () => {
+      const m = (location.hash || '').match(/^#p=(.+)$/);
+      if (!m) return;
+      const id = decodeURIComponent(m[1]);
+      if (products.some(x => String(x.id) === id)) openProductDetail(id);
+    };
+    window.addEventListener('hashchange', openFromHash);
+
     async function initStore() {
       applySettingsToUI();
       const hasConfig = firebaseConfig.apiKey && !firebaseConfig.apiKey.startsWith("__");
@@ -1115,6 +1127,7 @@ window.addEventListener("error",e=>{try{const m="⚠️ خطأ في الصفحة
         if (ver && cached && cached.ver === ver && Array.isArray(cached.data) && cached.data.length) {
           products = prep(cached.data);
           requestAnimationFrame(() => renderProducts());
+          openFromHash();
         } else {
           // أثناء تحميل الكتالوج (أول زيارة أو بعد تغيير) بنعرض خانات تحميل بدل المنتجات التجريبية
           const gridEl = document.getElementById('productsGrid');
@@ -1124,6 +1137,7 @@ window.addEventListener("error",e=>{try{const m="⚠️ خطأ في الصفحة
             const raw = prodSnap.docs.map(d => ({ id: d.id, ...d.data() })).filter(p => p.visible !== false && !p.demo);
             products = prep(raw);
             requestAnimationFrame(() => renderProducts());
+            openFromHash();
             if (ver) idbSet(CK, { ver, data: raw });
             try {
               const serialized = JSON.stringify({ ver, data: raw });
@@ -1155,6 +1169,7 @@ window.addEventListener("error",e=>{try{const m="⚠️ خطأ في الصفحة
             <img src="${esc(prodImg(p))}" onerror="imgFallback(this,'${p.id}')" alt="${esc(p.name)}" loading="lazy" class="w-full h-full object-cover group-hover:scale-105 transition duration-300" />
             ${p.badge ? `<span class="absolute top-2 right-2 bg-gray-900/90 text-amber-300 text-[10px] sm:text-xs font-bold px-2 py-0.5 rounded-full">${esc(p.badge)}</span>` : ''}
             ${off ? `<span class="absolute top-2 left-2 bg-red-600 text-white text-[10px] sm:text-xs font-black px-2 py-0.5 rounded-full">-${off}%</span>` : ''}
+            <button type="button" onclick="event.stopPropagation();shareProduct('${p.id}')" title="شارك المنتج" class="absolute bottom-2 left-2 bg-white/90 hover:bg-amber-500 hover:text-white text-gray-700 rounded-full w-8 h-8 flex items-center justify-center shadow transition text-sm">📤</button>
           </div>
           <div class="p-2.5 sm:p-3.5 flex-1 flex flex-col justify-between gap-2">
             <div>
@@ -2165,6 +2180,20 @@ window.addEventListener("error",e=>{try{const m="⚠️ خطأ في الصفحة
       }
     };
 
+    // مشاركة منتج: Web Share API على الموبايل، وعلى الديسكتوب نسخ الرابط + فتح واتساب
+    window.shareProduct = function(id) {
+      const p = products.find(x => String(x.id) === String(id));
+      if (!p) return;
+      const url = 'https://aljoudy2026.web.app/p/' + encodeURIComponent(p.id) + '.html';
+      const text = `${p.name} — ${Number(p.price || 0).toLocaleString()} ج.م | الچودي`;
+      if (navigator.share) { navigator.share({ title: p.name, text, url }).catch(() => {}); return; }
+      const wa = 'https://wa.me/?text=' + encodeURIComponent(text + '\n' + url);
+      const note = ok => showToast(ok ? 'تم نسخ رابط المنتج ✓' : 'رابط المنتج: ' + url);
+      if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(url).then(() => note(true)).catch(() => note(false)); }
+      else { const ta = document.createElement('textarea'); ta.value = url; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); note(true); } catch (e) { note(false); } ta.remove(); }
+      window.open(wa, '_blank');
+    };
+
     window.openProductDetail = function(productId) {
       const p = products.find(item => String(item.id) === String(productId));
       if (!p) return;
@@ -2233,11 +2262,14 @@ window.addEventListener("error",e=>{try{const m="⚠️ خطأ في الصفحة
         closeProductDetail();
       };
 
+      document.getElementById('detailShareBtn').onclick = () => shareProduct(p.id);
       document.getElementById('productDetailModal').classList.remove('hidden');
+      try { history.replaceState(null, '', '#p=' + encodeURIComponent(productId)); } catch (e) {}
     };
 
     window.closeProductDetail = function() {
       document.getElementById('productDetailModal').classList.add('hidden');
+      try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
     };
 
     window.closeOrderConfirmation = function() {
