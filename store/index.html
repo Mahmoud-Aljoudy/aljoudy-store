@@ -456,7 +456,7 @@ window.addEventListener("error",e=>{try{const m="⚠️ خطأ في الصفحة
   /* بيكمّل صور الصنف لحد صورتين على الأقل (من غير ما يمسح صوره الأصلية) */
   function withImages(p) {
     let imgs = (Array.isArray(p.images) && p.images.length ? p.images : (p.image ? [p.image] : [])).filter(Boolean);
-    if (imgs.length < 2) imgs = imgs.concat(stockImgs(p, 2 - imgs.length + 1).filter(u => !imgs.includes(u))).slice(0, Math.max(2, imgs.length));
+    if (imgs.length === 1) imgs = [imgs[0], imgs[0]]; else if (imgs.length < 2) imgs = imgs.concat(stockImgs(p, 2 - imgs.length + 1).filter(u => !imgs.includes(u))).slice(0, Math.max(2, imgs.length));
     return { ...p, images: imgs, image: p.image || imgs[0] };
   }
 
