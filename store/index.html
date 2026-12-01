@@ -1124,6 +1124,21 @@ window.addEventListener("error",e=>{try{const m="⚠️ خطأ في الصفحة
         appAuth = getAuth(app);
         initAccount();
 
+        const prep = list => list.filter(p => p.visible !== false && !p.demo).map(p => withImages(classify({ ...p, price: Number(p.price) || 0, oldPrice: Number(p.oldPrice) || 0, colors: Array.isArray(p.colors) ? p.colors : [] })));
+        // طوارئ: لو Firestore واقف (مثلاً حصة القراءة خلصت) حمّل نسخة الكتالوج الثابتة من الاستضافة
+        const loadStaticCatalog = async () => {
+          try {
+            const r = await fetch('/catalog.json');
+            if (!r.ok) return false;
+            const raw = await r.json();
+            if (!Array.isArray(raw) || !raw.length) return false;
+            products = prep(raw);
+            requestAnimationFrame(() => renderProducts());
+            openFromHash();
+            return true;
+          } catch (e) { return false; }
+        };
+
         const settingsSnap = await getDoc(doc(appDb, "settings", "store"));
         if (settingsSnap.exists()) {
           storeSettings = {
@@ -1140,7 +1155,6 @@ window.addEventListener("error",e=>{try{const m="⚠️ خطأ في الصفحة
         paintAccount();
         // الأصناف بتتحفظ على جهاز العميل، ومش بتتحمّل تاني من Firebase إلا لو الأدمن غيّر حاجة (catalogVer)
         const ver = storeSettings.catalogVer || 0, CK = "aljoudy_products_cache_v3";
-        const prep = list => list.filter(p => p.visible !== false && !p.demo).map(p => withImages(classify({ ...p, price: Number(p.price) || 0, oldPrice: Number(p.oldPrice) || 0, colors: Array.isArray(p.colors) ? p.colors : [] })));
         let cached = await idbGet(CK);
         if (!cached) { try { cached = JSON.parse(localStorage.getItem(CK) || "null"); } catch (e) {} }
         if (ver && cached && cached.ver === ver && Array.isArray(cached.data) && cached.data.length) {
@@ -1151,7 +1165,9 @@ window.addEventListener("error",e=>{try{const m="⚠️ خطأ في الصفحة
           // أثناء تحميل الكتالوج (أول زيارة أو بعد تغيير) بنعرض خانات تحميل بدل المنتجات التجريبية
           const gridEl = document.getElementById('productsGrid');
           if (gridEl) gridEl.innerHTML = Array.from({ length: 10 }).map(() => '<div class="bg-white rounded-2xl border border-gray-200 overflow-hidden shadow-xs animate-pulse"><div class="bg-gray-200" style="aspect-ratio:1/1"></div><div class="p-3 space-y-2"><div class="h-3 bg-gray-200 rounded w-3/4"></div><div class="h-3 bg-gray-200 rounded w-1/2"></div></div></div>').join('');
-          const prodSnap = await getDocs(collection(appDb, "products"));
+          let prodSnap = null;
+          try { prodSnap = await getDocs(collection(appDb, "products")); }
+          catch (e) { if (await loadStaticCatalog()) return; throw e; }
           if (!prodSnap.empty) {
             const raw = prodSnap.docs.map(d => ({ id: d.id, ...d.data() })).filter(p => p.visible !== false && !p.demo);
             products = prep(raw);
@@ -1168,7 +1184,7 @@ window.addEventListener("error",e=>{try{const m="⚠️ خطأ في الصفحة
         }
       } catch (err) {
         console.error("Firestore init error:", err);
-        renderProducts();
+        if (!(await loadStaticCatalog())) renderProducts();
       }
     }
 
