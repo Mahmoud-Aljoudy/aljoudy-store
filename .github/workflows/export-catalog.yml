@@ -11,6 +11,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - run: pip install pillow -q
       - run: python3 scripts/export_catalog.py
       - name: Commit and deploy if changed
         env:
@@ -18,7 +19,7 @@ jobs:
         run: |
           if [ -n "$(git status --porcelain store)" ]; then
             git config user.name "catalog-bot"; git config user.email "bot@users.noreply.github.com"
-            git add store/catalog.json store/catalog-meta.json
+            git add store/catalog.json store/catalog-meta.json store/img
             git commit -m "Auto-export public catalog"
             git push
             gh workflow run firebase-hosting-merge.yml --ref main
