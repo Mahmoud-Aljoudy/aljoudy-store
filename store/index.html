@@ -1155,6 +1155,30 @@ window.addEventListener("error",e=>{try{const m="⚠️ خطأ في الصفحة
         paintAccount();
         // الأصناف بتتحفظ على جهاز العميل، ومش بتتحمّل تاني من Firebase إلا لو الأدمن غيّر حاجة (catalogVer)
         const ver = storeSettings.catalogVer || 0, CK = "aljoudy_products_cache_v3";
+        // الطريق الأساسي: كتالوج عام ثابت من الاستضافة (من غير قراءات Firestore). لو فشل أو قديم نكمل بالطريق القديم تحت.
+        const SK = "aljoudy_static_catalog_v1";
+        try {
+          const mr = await fetch('/catalog-meta.json', { cache: 'no-cache' });
+          const meta = mr.ok ? await mr.json() : null;
+          const mv = meta && Number(meta.ver) || 0;
+          const stale = ver && mv < Number(ver) && (Date.now() - Number(ver)) > 3 * 3600 * 1000;
+          if (meta && meta.ver && !stale) {
+            let sc = await idbGet(SK);
+            let raw = (sc && sc.ver === meta.ver && Array.isArray(sc.data) && sc.data.length) ? sc.data : null;
+            if (!raw) {
+              const cr = await fetch('/catalog.json?v=' + encodeURIComponent(meta.ver));
+              const arr = cr.ok ? await cr.json() : null;
+              if (Array.isArray(arr) && arr.length) { raw = arr; idbSet(SK, { ver: meta.ver, data: arr }); }
+            }
+            if (raw) {
+              products = prep(raw);
+              window.__staticCatalog = true;
+              requestAnimationFrame(() => renderProducts());
+              openFromHash();
+              return;
+            }
+          }
+        } catch (e) { console.warn("static catalog path failed, using Firestore", e); }
         let cached = await idbGet(CK);
         if (!cached) { try { cached = JSON.parse(localStorage.getItem(CK) || "null"); } catch (e) {} }
         if (ver && cached && cached.ver === ver && Array.isArray(cached.data) && cached.data.length) {
@@ -2062,6 +2086,32 @@ window.addEventListener("error",e=>{try{const m="⚠️ خطأ في الصفحة
       showToast("تم إرسال طلبك بنجاح إلى الإدارة ✅");
     }
 
+    // فحص حي للسعر/التوفر وقت الشراء (الكتالوج الثابت ممكن يتأخر دقايق عن تعديلات الأدمن)
+    async function liveCheckCart() {
+      if (!appDb || !cart.length) return true;
+      try {
+        const ids = [...new Set(cart.map(i => String(i.id)))];
+        const snaps = await Promise.all(ids.map(id => getDoc(doc(appDb, 'products', id))));
+        const live = {};
+        snaps.forEach((s, k) => { live[ids[k]] = s.exists() ? s.data() : null; });
+        const msgs = [];
+        cart = cart.filter(i => {
+          const d = live[String(i.id)];
+          if (d === undefined) return true;
+          if (d === null || d.visible === false) { msgs.push(`"${i.name}" مبقاش متاح واتشال من السلة`); return false; }
+          const np = Number(d.price) || 0;
+          if (np && np !== Number(i.price)) { msgs.push(`سعر "${i.name}" اتغيّر إلى ${np.toLocaleString()} ج.م`); i.price = np; if (d.oldPrice !== undefined) i.oldPrice = Number(d.oldPrice) || 0; }
+          return true;
+        });
+        if (msgs.length) {
+          saveCartToStorage(); updateCartUI();
+          showToast("⚠️ " + msgs.join(" • ") + " — راجع السلة وأكمل الطلب");
+          return false;
+        }
+      } catch (e) { console.warn("live check skipped", e); }
+      return true;
+    }
+
     window.submitOrderWhatsApp = async function() {
       if (window.fillFromProfile) fillFromProfile();
       const name = document.getElementById('custName').value.trim();
@@ -2082,6 +2132,7 @@ window.addEventListener("error",e=>{try{const m="⚠️ خطأ في الصفحة
         return;
       }
 
+      if (!(await liveCheckCart())) return;
       if (normPhone(phone).length !== 11) { showToast("⚠️ رقم الموبايل إجباري (11 رقم)"); return; }
       if (method !== 'فودافون كاش' && method !== 'إنستا باي') { showToast("⚠️ لازم تدفع الشحن على الأقل بفودافون كاش عشان تأكد الطلب"); return; }
       if (method === 'إنستا باي' && !ipRefVal) { showToast("⚠️ اكتب رقم عملية التحويل على إنستا باي"); return; }
