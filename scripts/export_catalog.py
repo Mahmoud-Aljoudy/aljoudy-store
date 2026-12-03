@@ -8,7 +8,13 @@ ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "store")
 FIELDS = ["badge","category","code","colors","description","discount","group","icon","id","image","images",
           "name","oldPrice","price","section","sizes","stock","sub","visible"]  # public fields only
 def get(url):
-    with urllib.request.urlopen(url, timeout=60) as r: return json.load(r)
+    import time
+    for i in range(12):
+        try:
+            with urllib.request.urlopen(url, timeout=60) as r: return json.load(r)
+        except urllib.error.HTTPError as e:
+            if e.code not in (429, 503) or i == 11: raise
+            time.sleep(5 + i * 3)
 def val(v):
     k, x = next(iter(v.items()))
     if k == "nullValue": return None
