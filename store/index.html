@@ -1127,13 +1127,6 @@ window.addEventListener("error",e=>{try{const m="⚠️ خطأ في الصفحة
       const hasConfig = firebaseConfig.apiKey && !firebaseConfig.apiKey.startsWith("__");
       if (!hasConfig) { renderProducts(); return; }
 
-      try {
-        if (!(await loadFirebase())) { console.error("Firebase failed to load"); renderProducts(); return; }
-        const app = initializeApp(firebaseConfig);
-        appDb = getFirestore(app);
-        appAuth = getAuth(app);
-        initAccount();
-
         const prep = list => list.filter(p => p.visible !== false && !p.demo).map(p => withImages(classify({ ...p, price: Number(p.price) || 0, oldPrice: Number(p.oldPrice) || 0, colors: Array.isArray(p.colors) ? p.colors : [] })));
         // طوارئ: لو Firestore واقف (مثلاً حصة القراءة خلصت) حمّل نسخة الكتالوج الثابتة من الاستضافة
         const loadStaticCatalog = async () => {
@@ -1148,6 +1141,16 @@ window.addEventListener("error",e=>{try{const m="⚠️ خطأ في الصفحة
             return true;
           } catch (e) { return false; }
         };
+
+        // عرض المنتجات فورًا من الكتالوج الثابت، من غير ما ننتظر تحميل Firebase (لو الـ CDN بطيء)
+        loadStaticCatalog();
+
+      try {
+        if (!(await loadFirebase())) { console.error("Firebase failed to load"); if (!(await loadStaticCatalog())) renderProducts(); return; }
+        const app = initializeApp(firebaseConfig);
+        appDb = getFirestore(app);
+        appAuth = getAuth(app);
+        initAccount();
 
         const settingsSnap = await getDoc(doc(appDb, "settings", "store"));
         if (settingsSnap.exists()) {
