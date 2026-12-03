@@ -1024,6 +1024,14 @@ window.addEventListener("error",e=>{try{const m="⚠️ خطأ في الصفحة
     window.escA = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     window.activeOffers = function() { return (Array.isArray(storeSettings.offers) ? storeSettings.offers : []).filter(o => o && o.active !== false); };
     window.offerHasProduct = function(o, id) { return Array.isArray(o.productIds) && o.productIds.map(String).includes(String(id)); };
+    // سعر العرض لمنتج جوه عرض شغّال (offer.prices[productId])؛ بيتطبق بس لو أقل من السعر العادي، والسعر القديم بيتشطب
+    window.offerEff = function(id, price, old) {
+      let best = null;
+      activeOffers().forEach(o => { const v = o.prices && o.prices[String(id)], n = Number(v); if (v !== undefined && v !== '' && n > 0 && offerHasProduct(o, id) && (best === null || n < best)) best = n; });
+      price = Number(price) || 0;
+      return (best !== null && best < price) ? { price: best, oldPrice: Math.max(Number(old) || 0, price) } : { price, oldPrice: Number(old) || 0 };
+    };
+    window.reapplyOfferPrices = function() { try { (products || []).forEach(p => { if (p._bp === undefined) return; const e = offerEff(p.id, p._bp, p._bo); p.price = e.price; p.oldPrice = e.oldPrice; }); } catch (e) {} };
     window.getOfferBreakdown = function() {
       const out = []; if (typeof cart === 'undefined') return out;
       const units = [];
@@ -1062,7 +1070,7 @@ window.addEventListener("error",e=>{try{const m="⚠️ خطأ في الصفحة
     window.imgFallback = function(el, id) { const p = products.find(x => String(x.id) === String(id)), n = (+el.dataset.n || 0) + 1; el.dataset.n = n; const alt = p && p.images && p.images[n]; if (alt && n < 2) { el.src = alt; return; } el.onerror = null; el.src = p ? artFor(p) : ''; };
 
     function applySettingsToUI() {
-      const s = storeSettings; syncBulk();
+      const s = storeSettings; syncBulk(); reapplyOfferPrices(); try { if (products && products.length) renderProducts(); } catch (e) {}
       const rates = s.shippingRates || defaultSettings.shippingRates;
 
       document.getElementById('topBanner').textContent = s.topBannerText || defaultSettings.topBannerText;
@@ -1152,7 +1160,7 @@ window.addEventListener("error",e=>{try{const m="⚠️ خطأ في الصفحة
       const hasConfig = firebaseConfig.apiKey && !firebaseConfig.apiKey.startsWith("__");
       if (!hasConfig) { renderProducts(); return; }
 
-        const prep = list => list.filter(p => p.visible !== false && !p.demo).map(p => withImages(classify({ ...p, price: Number(p.price) || 0, oldPrice: Number(p.oldPrice) || 0, colors: Array.isArray(p.colors) ? p.colors : [] })));
+        const prep = list => list.filter(p => p.visible !== false && !p.demo).map(p => { const q = withImages(classify({ ...p, price: Number(p.price) || 0, oldPrice: Number(p.oldPrice) || 0, colors: Array.isArray(p.colors) ? p.colors : [] })); q._bp = q.price; q._bo = q.oldPrice; const e = offerEff(q.id, q.price, q.oldPrice); q.price = e.price; q.oldPrice = e.oldPrice; return q; });
         // طوارئ: لو Firestore واقف (مثلاً حصة القراءة خلصت) حمّل نسخة الكتالوج الثابتة من الاستضافة
         const loadStaticCatalog = async () => {
           try {
@@ -2210,8 +2218,8 @@ window.addEventListener("error",e=>{try{const m="⚠️ خطأ في الصفحة
           const d = live[String(i.id)];
           if (d === undefined) return true;
           if (d === null || d.visible === false) { msgs.push(`"${i.name}" مبقاش متاح واتشال من السلة`); return false; }
-          const np = Number(d.price) || 0;
-          if (np && np !== Number(i.price)) { msgs.push(`سعر "${i.name}" اتغيّر إلى ${np.toLocaleString()} ج.م`); i.price = np; if (d.oldPrice !== undefined) i.oldPrice = Number(d.oldPrice) || 0; }
+          const e = offerEff(i.id, Number(d.price) || 0, d.oldPrice), np = e.price;
+          if (np && np !== Number(i.price)) { msgs.push(`سعر "${i.name}" اتغيّر إلى ${np.toLocaleString()} ج.م`); i.price = np; i.oldPrice = e.oldPrice; }
           return true;
         });
         if (msgs.length) {
