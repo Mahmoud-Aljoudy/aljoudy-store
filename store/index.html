@@ -610,6 +610,7 @@ window.addEventListener("error",e=>{try{const m="⚠️ خطأ في الصفحة
           <option value="off">أعلى خصم</option>
         </select>
       </div>
+      <div id="offersStrip" class="hidden"></div>
       <div id="productsGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 sm:gap-5"></div>
     </div>
   </main>
@@ -823,6 +824,10 @@ window.addEventListener("error",e=>{try{const m="⚠️ خطأ في الصفحة
           <span>قيمة الخصم:</span>
           <span id="discountText" class="font-black">0 ج.م</span>
         </div>
+        <div id="offerDiscountRow" class="hidden flex justify-between text-xs text-green-700 font-bold">
+          <span id="offerDiscountLabel">🎁 عرض:</span>
+          <span id="offerDiscountText" class="font-black">0 ج.م</span>
+        </div>
         <div id="extraDiscountRow" class="hidden flex justify-between text-xs text-green-700 font-bold">
           <span id="extraDiscountLabel">خصم إضافي:</span>
           <span id="extraDiscountText" class="font-black">0 ج.م</span>
@@ -1013,9 +1018,29 @@ window.addEventListener("error",e=>{try{const m="⚠️ خطأ في الصفحة
     let storeSettings = { ...defaultSettings };
     let products = [...fallbackProducts];
     // خصم إضافي على الفاتورة: لو إجمالي المنتجات (بعد خصومات الأصناف وقبل الشحن) 5000 ج.م أو أكتر
-    const BULK_MIN = 5000, BULK_PCT = 20;
-    window.getExtraDiscount = function(sub) { sub = Number(sub) || 0; return sub >= BULK_MIN ? Math.round(sub * BULK_PCT / 100) : 0; };
-    let curSec = -1, curGroup = -1, curSub = -1;
+    let BULK_MIN = 5000, BULK_PCT = 20; // الافتراضي 5000 / 20%؛ الأدمن يغيّرهم من تبويب العروض (bulkMin، bulkPct من 0 لـ 20)
+    window.syncBulk = function() { const m = Number(storeSettings.bulkMin), p = Number(storeSettings.bulkPct); BULK_MIN = m > 0 ? m : 5000; BULK_PCT = (storeSettings.bulkPct === undefined || storeSettings.bulkPct === null || storeSettings.bulkPct === '' || isNaN(p)) ? 20 : Math.max(0, Math.min(20, p)); };
+    // عروض يدوية من الأدمن (storeSettings.offers): list (مجموعة منتجات) و bogo (اشتري X وخد Y مجانًا على منتجات محددة)
+    window.escA = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    window.activeOffers = function() { return (Array.isArray(storeSettings.offers) ? storeSettings.offers : []).filter(o => o && o.active !== false); };
+    window.offerHasProduct = function(o, id) { return Array.isArray(o.productIds) && o.productIds.map(String).includes(String(id)); };
+    window.getOfferBreakdown = function() {
+      const out = []; if (typeof cart === 'undefined') return out;
+      const units = [];
+      cart.forEach(it => { for (let i = 0; i < (Number(it.qty) || 0); i++) units.push({ id: String(it.id), price: Number(it.price) || 0, used: false }); });
+      activeOffers().filter(o => o.type === 'bogo').forEach(o => {
+        const buy = Math.max(1, parseInt(o.buyQty) || 1), get = Math.max(1, parseInt(o.getQty) || 1), n = buy + get;
+        const el = units.filter(u => !u.used && offerHasProduct(o, u.id)).sort((a, b) => a.price - b.price);
+        const groups = Math.floor(el.length / n); if (!groups) return;
+        const used = el.slice(0, groups * n); used.forEach(u => u.used = true);
+        const free = used.slice(0, groups * get).reduce((t, u) => t + u.price, 0);
+        if (free > 0) out.push({ title: o.title || 'عرض', amount: Math.round(free) });
+      });
+      return out;
+    };
+    window.getOfferDiscount = function() { return getOfferBreakdown().reduce((t, x) => t + x.amount, 0); };
+    window.getExtraDiscount = function(sub) { sub = (Number(sub) || 0) - getOfferDiscount(); return BULK_PCT > 0 && sub >= BULK_MIN ? Math.round(sub * BULK_PCT / 100) : 0; };
+    let curSec = -1, curGroup = -1, curSub = -1, curOffer = '';
     // روابط حقيقية للأقسام: /s/<قسم>/<فئة>/<نوع>
     const secPath = (i, j = -1, k = -1) => i === -2 ? '/s/offers' : i < 0 ? '/' : '/s/' + i + (j >= 0 ? '/' + j + (k >= 0 ? '/' + k : '') : '');
     function secFromPath() {
@@ -1037,7 +1062,7 @@ window.addEventListener("error",e=>{try{const m="⚠️ خطأ في الصفحة
     window.imgFallback = function(el, id) { const p = products.find(x => String(x.id) === String(id)), n = (+el.dataset.n || 0) + 1; el.dataset.n = n; const alt = p && p.images && p.images[n]; if (alt && n < 2) { el.src = alt; return; } el.onerror = null; el.src = p ? artFor(p) : ''; };
 
     function applySettingsToUI() {
-      const s = storeSettings;
+      const s = storeSettings; syncBulk();
       const rates = s.shippingRates || defaultSettings.shippingRates;
 
       document.getElementById('topBanner').textContent = s.topBannerText || defaultSettings.topBannerText;
@@ -1273,9 +1298,9 @@ window.addEventListener("error",e=>{try{const m="⚠️ خطأ في الصفحة
       nav.innerHTML = b(-1, '🏠 الرئيسية', curSec === -1) + b(-2, '🔥 العروض', curSec === -2) + SECTIONS.map((s, i) => b(i, `${s.icon} ${s.name}`, curSec === i)).join('');
     }
 
-    const bulkBannerHTML = () => `<div role="button" tabindex="0" onclick="openBulkOffer()" onkeydown="if(event.key==='Enter')openBulkOffer()" class="block cursor-pointer mb-6 rounded-2xl p-4 sm:p-5 text-white shadow-lg border-2 border-amber-300" style="background:linear-gradient(135deg,#b91c1c,#f59e0b)">
+    const bulkBannerHTML = () => !(BULK_PCT > 0) ? '' : `<div role="button" tabindex="0" onclick="openBulkOffer()" onkeydown="if(event.key==='Enter')openBulkOffer()" class="block cursor-pointer mb-6 rounded-2xl p-4 sm:p-5 text-white shadow-lg border-2 border-amber-300" style="background:linear-gradient(135deg,#b91c1c,#f59e0b)">
         <div class="flex items-center gap-3 sm:gap-4"><div class="text-4xl sm:text-5xl">🎁</div>
-        <div class="flex-1"><div class="font-black text-lg sm:text-2xl">خصم إضافي ${BULK_PCT}% على أي فاتورة ${BULK_MIN.toLocaleString()} ج.م أو أكتر</div></div></div></div>`;
+        <div class="flex-1"><div class="font-black text-lg sm:text-2xl">خصم إضافي حتى ${BULK_PCT}% على أي فاتورة ${BULK_MIN.toLocaleString()} ج.م أو أكتر</div></div></div></div>`;
     window.openBulkOffer = function() {
       let m = document.getElementById('bulkOfferModal');
       if (!m) {
@@ -1287,11 +1312,11 @@ window.addEventListener("error",e=>{try{const m="⚠️ خطأ في الصفحة
           <div class="p-5 text-white rounded-t-3xl relative" style="background:linear-gradient(135deg,#b91c1c,#f59e0b)">
             <button onclick="closeBulkOffer()" aria-label="إغلاق" class="absolute top-3 left-3 w-8 h-8 rounded-full bg-white/25 hover:bg-white/40 font-black">✕</button>
             <div class="text-4xl mb-1">🎁</div>
-            <h3 class="text-xl font-black leading-snug">خصم إضافي ${BULK_PCT}% على فاتورتك</h3>
+            <h3 class="text-xl font-black leading-snug">خصم إضافي حتى ${BULK_PCT}% على فاتورتك</h3>
           </div>
           <div class="p-5 space-y-3 text-gray-800">
             <p class="font-bold leading-relaxed">أهلاً بيك في الچودي 💛 كل ما تشتري أكتر، بنكافئك أكتر!</p>
-            <p class="leading-relaxed text-sm">لو إجمالي منتجاتك وصل <b>${BULK_MIN.toLocaleString()} ج.م أو أكتر</b> (قبل الشحن)، بتاخد <b class="text-red-600">خصم إضافي ${BULK_PCT}%</b> على الفاتورة كلها، وبيتحسب لوحده في السلة من غير أي كود.</p>
+            <p class="leading-relaxed text-sm">لو إجمالي منتجاتك وصل <b>${BULK_MIN.toLocaleString()} ج.م أو أكتر</b> (قبل الشحن)، بتاخد <b class="text-red-600">خصم إضافي حتى ${BULK_PCT}%</b> على الفاتورة كلها، وبيتحسب لوحده في السلة من غير أي كود.</p>
             <div class="bg-amber-50 border border-amber-200 rounded-2xl p-3 text-sm space-y-1">
               <div class="font-black text-amber-900">وكل ما فاتورتك تكبر، توفيرك بالجنيه بيكبر معاها:</div>
               <div class="flex justify-between"><span>فاتورة ${BULK_MIN.toLocaleString()} ج.م</span><b class="text-green-700">توفّر ${ex(BULK_MIN)} ج.م</b></div>
@@ -1353,7 +1378,7 @@ window.addEventListener("error",e=>{try{const m="⚠️ خطأ في الصفحة
         head.innerHTML = `<div class="flex items-center gap-3"><div class="text-4xl">${SB ? (G.subs[curSub][1]) : G ? G.icon : S.icon}</div><div><h3 class="text-lg sm:text-2xl font-black">${esc(SB || (G ? G.name : S.name))}</h3><p class="text-xs opacity-90">${G ? `${S.name} › ${G.name}` : S.tagline}</p></div></div>`;
       } else if (curSec === -2 && !q) {
         head.style.background = 'linear-gradient(135deg,#991b1b,#ea580c)';
-        head.innerHTML = `<h3 class="text-lg sm:text-2xl font-black">🔥 العروض</h3><p class="text-xs opacity-90">كل المنتجات اللي عليها خصم • وخصم إضافي ${BULK_PCT}% على أي فاتورة ${BULK_MIN.toLocaleString()} ج.م أو أكتر</p>`;
+        head.innerHTML = `<h3 class="text-lg sm:text-2xl font-black">🔥 العروض</h3><p class="text-xs opacity-90">كل المنتجات اللي عليها خصم • وخصم إضافي حتى ${BULK_PCT}% على أي فاتورة ${BULK_MIN.toLocaleString()} ج.م أو أكتر</p>`;
       } else {
         head.style.background = 'linear-gradient(135deg,#111827,#374151)';
         head.innerHTML = `<h3 class="text-lg font-black">🔍 نتائج البحث</h3><p class="text-xs opacity-80">في كل الأقسام</p>`;
@@ -1365,16 +1390,29 @@ window.addEventListener("error",e=>{try{const m="⚠️ خطأ في الصفحة
       if (G) sc.innerHTML = `<a href="/s/${curSec}/${curGroup}" onclick="goSection(${curSec},${curGroup});return false;" class="chip sub ${curSub < 0 ? 'on' : ''}">الكل</a>` + G.subs.map((x, k) => `<a href="/s/${curSec}/${curGroup}/${k}" onclick="goSection(${curSec},${curGroup},${k});return false;" class="chip sub ${curSub === k ? 'on' : ''}">${x[1]} ${esc(x[0])}</a>`).join('');
 
       let list = products.filter(p => (!S || p.section === S.name) && (!G || p.group === G.name) && (!SB || p.sub === SB) &&
-        (curSec !== -2 || offPct(p) > 0) && (!q || [p.name, p.code, p.sub, p.group, p.section, p.description].some(x => String(x || '').toLowerCase().includes(q))));
+        (curSec !== -2 || (curOffer ? offerHasProduct(activeOffers().find(o => String(o.id) === curOffer) || {}, p.id) : (offPct(p) > 0 || activeOffers().some(o => offerHasProduct(o, p.id))))) && (!q || [p.name, p.code, p.sub, p.group, p.section, p.description].some(x => String(x || '').toLowerCase().includes(q))));
       const sort = (curSec === -2 && !q && document.getElementById('sortSel').value === 'def') ? 'off' : document.getElementById('sortSel').value;
       if (sort === 'asc') list.sort((a, b) => a.price - b.price);
       else if (sort === 'desc') list.sort((a, b) => b.price - a.price);
       else if (sort === 'off') list.sort((a, b) => offPct(b) - offPct(a));
 
+      const strip = document.getElementById('offersStrip'), offs = activeOffers();
+      if (strip) {
+        if (curSec === -2 && !q && offs.length) {
+          strip.className = 'grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3';
+          const summ = o => o.type === 'bogo' ? `اشترِ ${parseInt(o.buyQty) || 1} وخد ${parseInt(o.getQty) || 1} مجانًا` : '';
+          strip.innerHTML = (curOffer ? `<button onclick="selectOffer('')" class="sm:col-span-2 text-xs font-black text-orange-700 bg-orange-50 border border-orange-200 rounded-xl py-2">⬅ كل العروض</button>` : '') +
+            offs.filter(o => !curOffer || String(o.id) === curOffer).map(o => `<div onclick="selectOffer('${String(o.id).replace(/[^\w-]/g, '')}')" class="cursor-pointer rounded-2xl overflow-hidden border border-orange-200 bg-white shadow-sm flex items-stretch">
+              ${o.image ? `<img src="${escA(o.image)}" alt="" class="w-28 h-28 object-cover shrink-0" loading="lazy">` : ''}
+              <div class="p-3 min-w-0"><div class="font-black text-sm text-red-700">🎁 ${escA(o.title || 'عرض')}</div>${summ(o) ? `<div class="text-xs font-bold text-green-700 mt-0.5">${summ(o)}</div>` : ''}${o.description ? `<div class="text-xs text-gray-600 mt-1">${escA(o.description)}</div>` : ''}<div class="text-[11px] text-gray-400 mt-1">${(o.productIds || []).length} منتج</div></div></div>`).join('');
+        } else { strip.className = 'hidden'; strip.innerHTML = ''; }
+      }
       document.getElementById('productCounter').textContent = `${list.length} منتج`;
       document.getElementById('productsGrid').innerHTML = list.length ? list.map(p => productCard(p)).join('')
         : `<div class="col-span-full text-center py-12 text-gray-500 font-bold">لا توجد منتجات هنا حالياً.</div>`;
     };
+
+    window.selectOffer = function(id) { curOffer = id || ''; renderProducts(); };
 
     window.goHome = function() {
       try {
@@ -1386,7 +1424,7 @@ window.addEventListener("error",e=>{try{const m="⚠️ خطأ في الصفحة
     };
 
     window.goSection = function(i = -1, j = -1, k = -1, push = true) {
-      curSec = i; curGroup = i < 0 ? -1 : j; curSub = j < 0 ? -1 : k;
+      curSec = i; curGroup = i < 0 ? -1 : j; curSub = j < 0 ? -1 : k; curOffer = '';
       if (i >= 0) { document.getElementById('searchInput').value = ''; document.getElementById('mobileSearchInput').value = ''; }
       if (push) { try { history.pushState(null, '', secPath(curSec, curGroup, curSub)); } catch (e) {} }
       renderProducts();
@@ -1489,17 +1527,21 @@ window.addEventListener("error",e=>{try{const m="⚠️ خطأ في الصفحة
         return sum + (unitSave * Number(item.qty || 1));
       }, 0);
       const shipping = getCurrentShipping();
-      const total = subtotal + shipping - getExtraDiscount(subtotal) - getPointsDiscount(subtotal);
+      const total = subtotal + shipping - getOfferDiscount() - getExtraDiscount(subtotal) - getPointsDiscount(subtotal);
 
       document.getElementById('subtotalText').textContent = `${subtotal.toLocaleString()} ج.م`;
       document.getElementById('discountText').textContent = discount > 0 ? `- ${discount.toLocaleString()} ج.م` : `0 ج.م`;
+      const ob = getOfferBreakdown(), od = ob.reduce((t, x) => t + x.amount, 0);
+      document.getElementById('offerDiscountRow').classList.toggle('hidden', !od);
+      document.getElementById('offerDiscountLabel').textContent = '🎁 ' + (ob.map(x => x.title).join(' + ') || 'عرض') + ':';
+      document.getElementById('offerDiscountText').textContent = `- ${od.toLocaleString()} ج.م`;
       const extra = getExtraDiscount(subtotal);
       document.getElementById('extraDiscountRow').classList.toggle('hidden', !extra);
-      document.getElementById('extraDiscountLabel').textContent = `🎁 خصم إضافي ${BULK_PCT}% (فاتورة ${BULK_MIN.toLocaleString()}+):`;
+      document.getElementById('extraDiscountLabel').textContent = `🎁 خصم إضافي حتى ${BULK_PCT}% (فاتورة ${BULK_MIN.toLocaleString()}+):`;
       document.getElementById('extraDiscountText').textContent = `- ${extra.toLocaleString()} ج.م`;
       const hint = document.getElementById('bulkHint');
-      hint.classList.toggle('hidden', !!extra || !subtotal);
-      if (!extra && subtotal) hint.textContent = `🎁 ضيف ${(BULK_MIN - subtotal).toLocaleString()} ج.م كمان وخد خصم إضافي ${BULK_PCT}% على الفاتورة`;
+      hint.classList.toggle('hidden', !!extra || !subtotal || !(BULK_PCT > 0));
+      if (!extra && subtotal) hint.textContent = `🎁 ضيف ${(BULK_MIN - (subtotal - od)).toLocaleString()} ج.م كمان وخد خصم إضافي حتى ${BULK_PCT}% على الفاتورة`;
       document.getElementById('shippingText').textContent = `${shipping.toLocaleString()} ج.م`;
       document.getElementById('totalText').textContent = `${total.toLocaleString()} ج.م`;
       renderPointsBox(subtotal);
@@ -1601,7 +1643,7 @@ window.addEventListener("error",e=>{try{const m="⚠️ خطأ في الصفحة
 
     function syncVodafoneDefaultAmount() {
       const subtotal = cart.reduce((sum, item) => sum + (Number(item.price || 0) * Number(item.qty || 1)), 0);
-      const total = subtotal + getCurrentShipping() - getExtraDiscount(subtotal) - getPointsDiscount(subtotal);
+      const total = subtotal + getCurrentShipping() - getOfferDiscount() - getExtraDiscount(subtotal) - getPointsDiscount(subtotal);
       const inputEl = document.getElementById('vfPartialAmount');
       if (!inputEl) return;
       if (inputEl.value.trim() === "" || lastAutoInvoiceDefault === null || Number(inputEl.value) === lastAutoInvoiceDefault) {
@@ -1866,7 +1908,7 @@ window.addEventListener("error",e=>{try{const m="⚠️ خطأ في الصفحة
 
     window.updateVodafoneBreakdownPreview = function() {
       const subtotal = cart.reduce((sum, item) => sum + (Number(item.price || 0) * Number(item.qty || 1)), 0);
-      const total = subtotal + getCurrentShipping() - getExtraDiscount(subtotal) - getPointsDiscount(subtotal);
+      const total = subtotal + getCurrentShipping() - getOfferDiscount() - getExtraDiscount(subtotal) - getPointsDiscount(subtotal);
       const wallet = (storeSettings.vodafoneWallet || defaultSettings.vodafoneWallet || "01063152501").trim();
       const prefixEl = document.getElementById('vfCodePrefix');
       if (prefixEl) prefixEl.textContent = `*9*7*${wallet}*`;
@@ -2082,6 +2124,8 @@ window.addEventListener("error",e=>{try{const m="⚠️ خطأ في الصفحة
         codRemainingAmount: codRemainingAmount,
         items: orderItems,
         subtotal,
+        offerDiscount: getOfferDiscount(),
+        offersApplied: getOfferBreakdown().map(x => x.title + ' (-' + x.amount + ')').join(' | '),
         extraDiscount: getExtraDiscount(subtotal),
         extraDiscountPct: getExtraDiscount(subtotal) ? BULK_PCT : 0,
         shipping,
@@ -2204,7 +2248,7 @@ window.addEventListener("error",e=>{try{const m="⚠️ خطأ في الصفحة
       if (method !== 'فودافون كاش' && method !== 'إنستا باي') { showToast("⚠️ لازم تدفع الشحن على الأقل بفودافون كاش عشان تأكد الطلب"); return; }
       if (method === 'إنستا باي' && !ipRefVal) { showToast("⚠️ اكتب رقم عملية التحويل على إنستا باي"); return; }
       const subtotal = cart.reduce((sum, item) => sum + (item.price * item.qty), 0);
-      const total = subtotal + shipping - getExtraDiscount(subtotal) - getPointsDiscount(subtotal);
+      const total = subtotal + shipping - getOfferDiscount() - getExtraDiscount(subtotal) - getPointsDiscount(subtotal);
       const vfTxRef = (document.getElementById('vfTxRef')?.value || "").trim();
       const vfPartialInputStr = (document.getElementById('vfPartialAmount')?.value || "").trim();
       const vfPartialRaw = parseFloat(vfPartialInputStr);
@@ -2510,7 +2554,7 @@ window.addEventListener("error",e=>{try{const m="⚠️ خطأ في الصفحة
     window.getPointsDiscount = function(sub) {
       const L = loy(); if (!usePoints || !curUser || !L.enabled) return 0;
       const blocks = Math.floor(availPts() / L.redeemPoints);
-      return Math.max(0, Math.min(blocks * L.redeemValue, Math.floor((sub - getExtraDiscount(sub)) * L.maxPercent / 100)));
+      return Math.max(0, Math.min(blocks * L.redeemValue, Math.floor((sub - getOfferDiscount() - getExtraDiscount(sub)) * L.maxPercent / 100)));
     };
     window.getPointsUsed = function(sub) { const L = loy(), d = getPointsDiscount(sub); return d ? Math.ceil(d / L.redeemValue) * L.redeemPoints : 0; };
     window.renderPointsBox = function(sub) {
