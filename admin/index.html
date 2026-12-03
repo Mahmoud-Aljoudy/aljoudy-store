@@ -1118,7 +1118,7 @@ const TABS = [["p", "📋 المنتجات"], ["o", "🧾 الطلبات"], ["r"
 function renderTabs() { $("tabs").innerHTML = TABS.map(([k, l]) => `<button onclick="setTab('${k}')" class="tb ${tab === k ? "on" : ""}">${l}${k === "p" ? ` (${items.length})` : k === "o" ? ` (${orders.filter(o => o.status === "جديد").length} جديد)` : ""}</button>`).join(""); }
 window.setTab = t => {
   tab = t; ["P", "O", "R", "L", "S"].forEach(x => $("view" + x).classList.toggle("hidden", x.toLowerCase() !== t)); $("prodTools").classList.toggle("hidden", t !== "p");
-  if (t === "o") renderOrders(); if (t === "r") renderReports(); if (t === "l") { if (!window._custsLoaded) { window._custsLoaded = true; loadCusts(); } renderPoints(); } if (t === "s") renderSettings(); renderTabs();
+  if (t === "o") { renderOrders(); loadOrdersNew().then(() => { if (tab === "o") renderOrders(); renderTabs(); }); } if (t === "r") renderReports(); if (t === "l") { if (!window._custsLoaded) { window._custsLoaded = true; loadCusts(); } renderPoints(); } if (t === "s") renderSettings(); renderTabs();
 };
 window.renderList = renderList;
 async function boot() {
@@ -1128,11 +1128,11 @@ async function boot() {
   /* 2) تحميل كل حاجة مع بعض بدل ما تستنى واحدة ورا التانية */
   const pSet = getDoc(doc(db, "settings", "store")).then(s => { if (s.exists()) S = s.data(); }).catch(e => console.warn(e));
   const oc = readOrdersCache(); if (oc) orders = oc;
-  const pOrd = loadOrdersNew();
+  const pOrd = oc ? Promise.resolve() : loadOrdersNew(); /* فتح اللوحة: من الجهاز بس، الطلبات الجديدة بتتجاب لما تفتح تبويب الطلبات أو كل 5 دقايق */
   /* قراءات أقل: لو نسخة الجهاز لسه بنفس catalogVer (آخر تعديل) منحمّلش المنتجات والتكاليف من Firestore تاني */
   await pSet;
   const cf = readCacheFull();
-  const fresh = cf && cf.ver && String(cf.ver) === String(S.catalogVer || "") && (Date.now() - (cf.t || 0)) < 6 * 3600 * 1000;
+  const fresh = cf && cf.ver && String(cf.ver) === String(S.catalogVer || "") && (Date.now() - (cf.t || 0)) < 24 * 3600 * 1000;
   if (!(shownFromCache && fresh)) { try { await loadProducts(); } catch (e) { fail(e, "تعذر تحميل المنتجات"); } }
   const dirty = items.some(p => $("code_" + p.id) && isDirty(p));
   if (!shownFromCache) initFilters();
@@ -1144,7 +1144,7 @@ async function boot() {
     const n = orders.length;
     await loadOrdersNew();
     if (orders.length !== n) { renderTabs(); if (tab === "o") renderOrders(); toast("🔔 وصل طلب جديد"); }
-  }, 180000);
+  }, 300000);
 }
 </script>
 </body>
