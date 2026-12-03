@@ -49,6 +49,8 @@ def run():
     old = {}
     if os.path.exists(mp): old = json.load(open(mp))
     sdict = {k: val(v) for k, v in s.get("fields", {}).items()}
+    for o in (sdict.get("offers") or []):  # offer images uploaded from admin are base64: save as files, publish URLs
+        if isinstance(o, dict) and o.get("image"): o["image"] = externalize(o["image"])
     if not force and ver and old.get("ver") == ver:
         if old.get("settings") == sdict:
             print("unchanged", ver); return
