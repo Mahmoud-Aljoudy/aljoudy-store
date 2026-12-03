@@ -1147,14 +1147,18 @@ function offerForm() {
     <label class="flex items-center gap-2 text-xs font-bold"><input type="checkbox" class="w-4 h-4" ${d.active !== false ? "checked" : ""} onchange="O.d.active=this.checked" /> العرض شغّال</label>
     <div><label class="text-[11px] font-bold text-gray-600">صورة العرض</label><div class="flex items-center gap-2">${d.image ? `<img src="${esc(d.image)}" class="w-16 h-16 rounded-lg object-cover" />` : ""}<input type="file" accept="image/*" onchange="offImage(this)" class="text-xs" />${d.image ? `<button onclick="O.d.image='';renderOffers()" class="tb">إزالة</button>` : ""}</div></div>
     <div><label class="text-[11px] font-bold text-gray-600">المنتجات في العرض (${sel.size})</label><input id="of_q" class="fld" placeholder="ابحث بالاسم أو الكود" value="${esc(O.q)}" oninput="O.q=this.value;offSearchRefresh()" /></div>
+    <div id="of_sel" class="space-y-1">${offSelHtml()}</div>
+    <div class="text-[11px] font-bold text-gray-600">➕ ضيف منتجات للعرض:</div>
     <div id="of_list" class="max-h-64 overflow-y-auto space-y-1">${offCandHtml(cand, sel)}</div>
     <div class="flex gap-2"><button onclick="saveOffer()" class="flex-1 bg-emerald-600 text-white font-black py-2.5 rounded-xl">💾 حفظ العرض</button><button onclick="O.d=null;renderOffers()" class="tb">إلغاء</button></div></div>`;
 }
-const offCandHtml = (cand, sel) => cand.map(p => `<label class="flex items-center gap-2 text-xs border rounded-lg p-1.5"><input type="checkbox" class="w-4 h-4" ${sel.has(String(p.id)) ? "checked" : ""} onchange="offToggle('${esc(p.id)}',this.checked)" /><span class="flex-1 truncate">${esc(p.name)} <span class="text-gray-400">${esc(p.code)}</span></span><b>${num(p.price)}</b></label>`).join("") || `<div class="text-xs text-gray-400">مفيش نتائج</div>`;
+const offSelHtml = () => { const d = O.d, ids = (d.productIds || []).map(String); d.prices = d.prices || {}; return ids.length ? `<div class="text-[11px] text-gray-500">سعر العرض لكل منتج (سيبه فاضي = السعر العادي). بيتطبق بس وقت العرض ومن غير ما يغيّر سعر المنتج، والسعر العادي بيظهر متشطب.</div>` + ids.map(id => { const p = byId(id); return p ? `<div class="flex items-center gap-2 text-xs border border-orange-200 bg-orange-50 rounded-lg p-1.5"><span class="flex-1 truncate">${esc(p.name)} <span class="text-gray-400">${esc(p.code)}</span></span><span class="text-gray-500">عادي ${num(p.price)}</span><input type="number" min="0" inputmode="numeric" placeholder="سعر العرض" value="${esc(d.prices[id] ?? "")}" oninput="O.d.prices['${esc(id)}']=this.value" class="mini" style="width:84px" /><button onclick="offToggle('${esc(id)}',false);offSelRefresh()" class="text-red-600 font-black px-1">✕</button></div>` : ""; }).join("") : ""; };
+window.offSelRefresh = () => { $("of_sel").innerHTML = offSelHtml(); offSearchRefresh(); };
+const offCandHtml = (cand, sel) => cand.map(p => `<label class="flex items-center gap-2 text-xs border rounded-lg p-1.5"><input type="checkbox" class="w-4 h-4" ${sel.has(String(p.id)) ? "checked" : ""} onchange="offToggle('${esc(p.id)}',this.checked);offSelRefresh()" /><span class="flex-1 truncate">${esc(p.name)} <span class="text-gray-400">${esc(p.code)}</span></span><b>${num(p.price)}</b></label>`).join("") || `<div class="text-xs text-gray-400">مفيش نتائج</div>`;
 window.offSearchRefresh = () => { const q = O.q.trim().toLowerCase(), sel = new Set((O.d.productIds || []).map(String)); $("of_list").innerHTML = offCandHtml(items.filter(p => !p.demo && (!q || [p.name, p.code].some(x => String(x || "").toLowerCase().includes(q)))).slice(0, 40), sel); };
 window.offToggle = (id, on) => { const s = new Set((O.d.productIds || []).map(String)); on ? s.add(String(id)) : s.delete(String(id)); O.d.productIds = [...s]; };
 window.newOffer = () => { O.d = { _new: true, id: "o" + Date.now(), title: "", description: "", type: "list", buyQty: 1, getQty: 1, active: true, image: "", productIds: [] }; O.q = ""; renderOffers(); };
-window.editOffer = i => { O.d = { ...offList()[i], _idx: i, productIds: [...(offList()[i].productIds || [])] }; O.q = ""; renderOffers(); };
+window.editOffer = i => { O.d = { ...offList()[i], _idx: i, productIds: [...(offList()[i].productIds || [])], prices: { ...(offList()[i].prices || {}) } }; O.q = ""; renderOffers(); };
 window.delOffer = async i => { if (!confirm("حذف العرض؟")) return; const next = offList().filter((_, k) => k !== i); await persistOffers(next); renderOffers(); };
 window.offImage = inp => {
   const f = inp.files && inp.files[0]; if (!f) return;
@@ -1169,7 +1173,7 @@ async function persistOffers(next) {
 window.saveOffer = async () => {
   const d = O.d; if (!String(d.title || "").trim()) return toast("اكتب اسم العرض", true);
   if (!(d.productIds || []).length) return toast("اختار منتج واحد على الأقل", true);
-  const { _new, _idx, ...o } = d; o.title = o.title.trim(); o.productIds = o.productIds.map(String);
+  const { _new, _idx, ...o } = d; o.title = o.title.trim(); o.productIds = o.productIds.map(String); const pr = {}; o.productIds.forEach(id => { const v = Number((o.prices || {})[id]); if (v > 0) pr[id] = v; }); o.prices = pr;
   const list = offList().slice(); if (_new) list.push(o); else list[_idx] = o;
   if (await persistOffers(list)) { O.d = null; renderOffers(); }
 };
