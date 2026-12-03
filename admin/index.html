@@ -558,6 +558,7 @@ body{font-family:'Cairo',Tahoma,Arial,sans-serif;background:#f8f9fa;color:#1a1a1
   <div id="viewO" class="hidden space-y-3"></div>
   <div id="viewR" class="hidden space-y-3"></div>
   <div id="viewL" class="hidden space-y-3"></div>
+  <div id="viewF" class="hidden space-y-3"></div>
   <div id="viewS" class="hidden space-y-3"></div>
 </main>
 
@@ -1113,12 +1114,76 @@ window.saveSettings = async () => {
   try { await setDoc(doc(db, "settings", "store"), next, { merge: true }); S = { ...S, ...next }; toast("✓ تم حفظ الإعدادات"); } catch (e) { fail(e); }
 };
 
+
+// ===== العروض =====
+const O = window.O = { d: null, q: "" };
+const offList = () => Array.isArray(S.offers) ? S.offers : [];
+const offSummary = o => o.type === "bogo" ? `اشترِ ${o.buyQty || 1} وخد ${o.getQty || 1} مجانًا` : "مجموعة منتجات";
+window.renderOffers = renderOffers;
+function renderOffers() {
+  const bm = S.bulkMin > 0 ? S.bulkMin : 5000, bp = (S.bulkPct === undefined || S.bulkPct === null || S.bulkPct === "") ? 20 : S.bulkPct;
+  const disc = items.filter(p => !p.demo && num(p.discount) > 0).length;
+  let h = `<div class="card space-y-2"><div class="font-black text-sm">💸 خصم الفاتورة الكبيرة (خصم حتى ٪)</div>
+    <div class="text-[11px] text-gray-500">لو إجمالي المنتجات (بعد خصومات الأصناف وقبل الشحن) وصل للحد، العميل ياخد الخصم ده. الحد الأقصى 20٪. اكتب 0 لإيقافه.</div>
+    <div class="grid grid-cols-2 gap-2">${tf("bulkMin", "الحد الأدنى للفاتورة (ج.م)", bm, "number")}${tf("bulkPct", "نسبة الخصم (0 إلى 20)", bp, "number")}</div>
+    <button onclick="saveBulk()" class="tb">💾 حفظ الخصم</button></div>
+  <div class="card"><div class="font-black text-sm">🔥 العروض التلقائية</div><div class="text-xs text-gray-600 mt-1">كل منتج عليه خصم بيظهر لوحده في تبويب العروض (حاليًا ${disc} منتج). بتتحكم فيه من خانة الخصم في المنتج.</div></div>`;
+  if (O.d) h += offerForm(); else {
+    h += `<div class="flex items-center justify-between"><div class="font-black text-sm">🎁 عروض خاصة (${offList().length})</div><button onclick="newOffer()" class="tb">➕ عرض جديد</button></div>`;
+    h += offList().map((o, i) => `<div class="card flex items-center gap-2">${o.image ? `<img src="${esc(o.image)}" class="w-14 h-14 rounded-lg object-cover" />` : `<div class="w-14 h-14 rounded-lg bg-orange-100 flex items-center justify-center text-2xl">🎁</div>`}
+      <div class="flex-1 min-w-0"><div class="font-black text-sm truncate">${esc(o.title)}</div><div class="text-[11px] text-gray-500">${offSummary(o)} • ${(o.productIds || []).length} منتج • ${o.active === false ? "⏸ موقوف" : "✅ شغّال"}</div></div>
+      <button onclick="editOffer(${i})" class="tb">تعديل</button><button onclick="delOffer(${i})" class="tb" style="color:#b91c1c">حذف</button></div>`).join("") || `<div class="text-xs text-gray-500 text-center py-4">لسه مفيش عروض خاصة. اضغط "عرض جديد".</div>`;
+  }
+  $("viewF").innerHTML = h;
+}
+function offerForm() {
+  const d = O.d, sel = new Set((d.productIds || []).map(String)), q = O.q.trim().toLowerCase();
+  const cand = items.filter(p => !p.demo && (!q || [p.name, p.code].some(x => String(x || "").toLowerCase().includes(q)))).slice(0, 40);
+  return `<div class="card space-y-2"><div class="font-black text-sm">${d._new ? "➕ عرض جديد" : "✏️ تعديل العرض"}</div>
+    <div><label class="text-[11px] font-bold text-gray-600">اسم العرض</label><input id="of_title" class="fld" value="${esc(d.title)}" oninput="O.d.title=this.value" /></div>
+    <div><label class="text-[11px] font-bold text-gray-600">وصف قصير (اختياري)</label><input id="of_desc" class="fld" value="${esc(d.description)}" oninput="O.d.description=this.value" /></div>
+    <div><label class="text-[11px] font-bold text-gray-600">نوع العرض</label><select class="fld" onchange="O.d.type=this.value;renderOffers()"><option value="list" ${d.type !== "bogo" ? "selected" : ""}>مجموعة منتجات (بتظهر في العروض)</option><option value="bogo" ${d.type === "bogo" ? "selected" : ""}>اشترِ X وخد Y مجانًا</option></select></div>
+    ${d.type === "bogo" ? `<div class="grid grid-cols-2 gap-2"><div><label class="text-[11px] font-bold text-gray-600">اشترِ (عدد)</label><input type="number" min="1" class="fld" value="${d.buyQty || 1}" oninput="O.d.buyQty=Math.max(1,parseInt(this.value)||1)" /></div><div><label class="text-[11px] font-bold text-gray-600">وخد مجانًا (عدد)</label><input type="number" min="1" class="fld" value="${d.getQty || 1}" oninput="O.d.getQty=Math.max(1,parseInt(this.value)||1)" /></div></div><div class="text-[11px] text-gray-500">بيتحسب على المنتجات المختارة تحت: كل (اشترِ + مجانًا) قطع، الأرخص منهم مجانًا.</div>` : ""}
+    <label class="flex items-center gap-2 text-xs font-bold"><input type="checkbox" class="w-4 h-4" ${d.active !== false ? "checked" : ""} onchange="O.d.active=this.checked" /> العرض شغّال</label>
+    <div><label class="text-[11px] font-bold text-gray-600">صورة العرض</label><div class="flex items-center gap-2">${d.image ? `<img src="${esc(d.image)}" class="w-16 h-16 rounded-lg object-cover" />` : ""}<input type="file" accept="image/*" onchange="offImage(this)" class="text-xs" />${d.image ? `<button onclick="O.d.image='';renderOffers()" class="tb">إزالة</button>` : ""}</div></div>
+    <div><label class="text-[11px] font-bold text-gray-600">المنتجات في العرض (${sel.size})</label><input id="of_q" class="fld" placeholder="ابحث بالاسم أو الكود" value="${esc(O.q)}" oninput="O.q=this.value;offSearchRefresh()" /></div>
+    <div id="of_list" class="max-h-64 overflow-y-auto space-y-1">${offCandHtml(cand, sel)}</div>
+    <div class="flex gap-2"><button onclick="saveOffer()" class="flex-1 bg-emerald-600 text-white font-black py-2.5 rounded-xl">💾 حفظ العرض</button><button onclick="O.d=null;renderOffers()" class="tb">إلغاء</button></div></div>`;
+}
+const offCandHtml = (cand, sel) => cand.map(p => `<label class="flex items-center gap-2 text-xs border rounded-lg p-1.5"><input type="checkbox" class="w-4 h-4" ${sel.has(String(p.id)) ? "checked" : ""} onchange="offToggle('${esc(p.id)}',this.checked)" /><span class="flex-1 truncate">${esc(p.name)} <span class="text-gray-400">${esc(p.code)}</span></span><b>${num(p.price)}</b></label>`).join("") || `<div class="text-xs text-gray-400">مفيش نتائج</div>`;
+window.offSearchRefresh = () => { const q = O.q.trim().toLowerCase(), sel = new Set((O.d.productIds || []).map(String)); $("of_list").innerHTML = offCandHtml(items.filter(p => !p.demo && (!q || [p.name, p.code].some(x => String(x || "").toLowerCase().includes(q)))).slice(0, 40), sel); };
+window.offToggle = (id, on) => { const s = new Set((O.d.productIds || []).map(String)); on ? s.add(String(id)) : s.delete(String(id)); O.d.productIds = [...s]; };
+window.newOffer = () => { O.d = { _new: true, id: "o" + Date.now(), title: "", description: "", type: "list", buyQty: 1, getQty: 1, active: true, image: "", productIds: [] }; O.q = ""; renderOffers(); };
+window.editOffer = i => { O.d = { ...offList()[i], _idx: i, productIds: [...(offList()[i].productIds || [])] }; O.q = ""; renderOffers(); };
+window.delOffer = async i => { if (!confirm("حذف العرض؟")) return; const next = offList().filter((_, k) => k !== i); await persistOffers(next); renderOffers(); };
+window.offImage = inp => {
+  const f = inp.files && inp.files[0]; if (!f) return;
+  const r = new FileReader();
+  r.onload = () => { const im = new Image(); im.onload = () => { const m = 800, k = Math.min(1, m / Math.max(im.width, im.height)), c = document.createElement("canvas"); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext("2d").drawImage(im, 0, 0, c.width, c.height); O.d.image = c.toDataURL("image/jpeg", 0.75); renderOffers(); }; im.src = r.result; };
+  r.readAsDataURL(f);
+};
+async function persistOffers(next) {
+  if (JSON.stringify(next).length > 700000) { toast("⚠️ الصور كبيرة، قلّل عدد أو حجم صور العروض", true); return false; }
+  try { await setDoc(doc(db, "settings", "store"), { offers: next }, { merge: true }); S = { ...S, offers: next }; bumpVer(); toast("✓ تم الحفظ، هيظهر في المتجر خلال دقايق"); return true; } catch (e) { fail(e); return false; }
+}
+window.saveOffer = async () => {
+  const d = O.d; if (!String(d.title || "").trim()) return toast("اكتب اسم العرض", true);
+  if (!(d.productIds || []).length) return toast("اختار منتج واحد على الأقل", true);
+  const { _new, _idx, ...o } = d; o.title = o.title.trim(); o.productIds = o.productIds.map(String);
+  const list = offList().slice(); if (_new) list.push(o); else list[_idx] = o;
+  if (await persistOffers(list)) { O.d = null; renderOffers(); }
+};
+window.saveBulk = async () => {
+  const m = Math.max(1, num($("s_bulkMin").value) || 5000), p = Math.max(0, Math.min(20, num($("s_bulkPct").value)));
+  try { await setDoc(doc(db, "settings", "store"), { bulkMin: m, bulkPct: p }, { merge: true }); S = { ...S, bulkMin: m, bulkPct: p }; bumpVer(); toast("✓ تم حفظ خصم الفاتورة"); renderOffers(); } catch (e) { fail(e); }
+};
+
 // ===== التبويبات والتشغيل =====
-const TABS = [["p", "📋 المنتجات"], ["o", "🧾 الطلبات"], ["r", "📊 التقارير"], ["l", "⭐ النقاط"], ["s", "⚙️ الإعدادات"]];
+const TABS = [["p", "📋 المنتجات"], ["o", "🧾 الطلبات"], ["r", "📊 التقارير"], ["f", "🎁 العروض"], ["l", "⭐ النقاط"], ["s", "⚙️ الإعدادات"]];
 function renderTabs() { $("tabs").innerHTML = TABS.map(([k, l]) => `<button onclick="setTab('${k}')" class="tb ${tab === k ? "on" : ""}">${l}${k === "p" ? ` (${items.length})` : k === "o" ? ` (${orders.filter(o => o.status === "جديد").length} جديد)` : ""}</button>`).join(""); }
 window.setTab = t => {
-  tab = t; ["P", "O", "R", "L", "S"].forEach(x => $("view" + x).classList.toggle("hidden", x.toLowerCase() !== t)); $("prodTools").classList.toggle("hidden", t !== "p");
-  if (t === "o") { renderOrders(); loadOrdersNew().then(() => { if (tab === "o") renderOrders(); renderTabs(); }); } if (t === "r") renderReports(); if (t === "l") { if (!window._custsLoaded) { window._custsLoaded = true; loadCusts(); } renderPoints(); } if (t === "s") renderSettings(); renderTabs();
+  tab = t; ["P", "O", "R", "L", "S", "F"].forEach(x => $("view" + x).classList.toggle("hidden", x.toLowerCase() !== t)); $("prodTools").classList.toggle("hidden", t !== "p");
+  if (t === "o") { renderOrders(); loadOrdersNew().then(() => { if (tab === "o") renderOrders(); renderTabs(); }); } if (t === "r") renderReports(); if (t === "l") { if (!window._custsLoaded) { window._custsLoaded = true; loadCusts(); } renderPoints(); } if (t === "s") renderSettings(); if (t === "f") renderOffers(); renderTabs();
 };
 window.renderList = renderList;
 async function boot() {
