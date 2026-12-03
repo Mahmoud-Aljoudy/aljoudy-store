@@ -1266,8 +1266,7 @@ window.addEventListener("error",e=>{try{const m="⚠️ خطأ في الصفحة
 
     const bulkBannerHTML = () => `<a href="/s/offers" onclick="goSection(-2);return false;" class="block mb-6 rounded-2xl p-4 sm:p-5 text-white shadow-lg border-2 border-amber-300" style="background:linear-gradient(135deg,#b91c1c,#f59e0b)">
         <div class="flex items-center gap-3 sm:gap-4"><div class="text-4xl sm:text-5xl">🎁</div>
-        <div class="flex-1"><div class="font-black text-lg sm:text-2xl">خصم إضافي ${BULK_PCT}% على أي فاتورة ${BULK_MIN.toLocaleString()} ج.م أو أكتر</div>
-        <div class="text-xs sm:text-sm opacity-95 mt-0.5">بيتحسب تلقائي في السلة على إجمالي المنتجات (قبل الشحن) • شوف كل العروض ←</div></div></div></a>`;
+        <div class="flex-1"><div class="font-black text-lg sm:text-2xl">خصم إضافي ${BULK_PCT}% على أي فاتورة ${BULK_MIN.toLocaleString()} ج.م أو أكتر</div></div></div></a>`;
     function renderHome() {
       const count = s => products.filter(p => p.section === s.name).length;
       let h = bulkBannerHTML() + `<div class="mb-6"><h3 class="text-xl sm:text-2xl font-black text-gray-900">تسوّق حسب القسم</h3><p class="text-xs sm:text-sm text-gray-500 mt-0.5">اختار القسم وبعدين الفئة والنوع اللي محتاجه</p></div>
