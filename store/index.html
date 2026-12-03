@@ -1174,7 +1174,7 @@ window.addEventListener("error",e=>{try{const m="⚠️ خطأ في الصفحة
           const mr = await fetch('/catalog-meta.json', { cache: 'no-cache' });
           const meta = mr.ok ? await mr.json() : null;
           const mv = meta && Number(meta.ver) || 0;
-          const stale = ver && mv < Number(ver) && (Date.now() - Number(ver)) > 3 * 3600 * 1000;
+          const stale = false; // never fall back to the full Firestore product read (it burns the daily quota for every visitor); a slightly old static catalog is better
           if (meta && meta.ver && !stale) {
             let sc = await idbGet(SK);
             let raw = (sc && sc.ver === meta.ver && Array.isArray(sc.data) && sc.data.length) ? sc.data : null;
