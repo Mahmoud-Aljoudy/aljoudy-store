@@ -822,6 +822,11 @@ window.addEventListener("error",e=>{try{const m="⚠️ خطأ في الصفحة
           <span>قيمة الخصم:</span>
           <span id="discountText" class="font-black">0 ج.م</span>
         </div>
+        <div id="extraDiscountRow" class="hidden flex justify-between text-xs text-green-700 font-bold">
+          <span id="extraDiscountLabel">خصم إضافي:</span>
+          <span id="extraDiscountText" class="font-black">0 ج.م</span>
+        </div>
+        <div id="bulkHint" class="hidden text-[11px] font-bold text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-2 py-1.5"></div>
         <div class="flex justify-between text-xs text-gray-600">
           <span>مصاريف الشحن:</span>
           <span id="shippingText" class="font-bold">40 ج.م</span>
@@ -1006,10 +1011,14 @@ window.addEventListener("error",e=>{try{const m="⚠️ خطأ في الصفحة
     let appAuth = null;
     let storeSettings = { ...defaultSettings };
     let products = [...fallbackProducts];
+    // خصم إضافي على الفاتورة: لو إجمالي المنتجات (بعد خصومات الأصناف وقبل الشحن) 5000 ج.م أو أكتر
+    const BULK_MIN = 5000, BULK_PCT = 20;
+    window.getExtraDiscount = function(sub) { sub = Number(sub) || 0; return sub >= BULK_MIN ? Math.round(sub * BULK_PCT / 100) : 0; };
     let curSec = -1, curGroup = -1, curSub = -1;
     // روابط حقيقية للأقسام: /s/<قسم>/<فئة>/<نوع>
-    const secPath = (i, j = -1, k = -1) => i < 0 ? '/' : '/s/' + i + (j >= 0 ? '/' + j + (k >= 0 ? '/' + k : '') : '');
+    const secPath = (i, j = -1, k = -1) => i === -2 ? '/s/offers' : i < 0 ? '/' : '/s/' + i + (j >= 0 ? '/' + j + (k >= 0 ? '/' + k : '') : '');
     function secFromPath() {
+      if (/^\/s\/offers\/?$/.test(location.pathname)) return { i: -2, j: -1, k: -1 };
       const m = location.pathname.match(/^\/s\/(\d+)(?:\/(\d+))?(?:\/(\d+))?\/?$/);
       if (!m) return null;
       const i = +m[1], j = m[2] === undefined ? -1 : +m[2], k = m[3] === undefined ? -1 : +m[3];
@@ -1252,12 +1261,16 @@ window.addEventListener("error",e=>{try{const m="⚠️ خطأ في الصفحة
     function renderNav() {
       const nav = document.getElementById('sectionNav');
       const b = (i, label, on) => `<a href="${secPath(i)}" onclick="goSection(${i});return false;" class="shrink-0 px-3.5 py-1.5 rounded-full transition ${on ? 'bg-gray-900 text-white' : 'text-gray-700 hover:bg-gray-100'}">${label}</a>`;
-      nav.innerHTML = b(-1, '🏠 الرئيسية', curSec < 0) + SECTIONS.map((s, i) => b(i, `${s.icon} ${s.name}`, curSec === i)).join('');
+      nav.innerHTML = b(-1, '🏠 الرئيسية', curSec === -1) + b(-2, '🔥 العروض', curSec === -2) + SECTIONS.map((s, i) => b(i, `${s.icon} ${s.name}`, curSec === i)).join('');
     }
 
+    const bulkBannerHTML = () => `<a href="/s/offers" onclick="goSection(-2);return false;" class="block mb-6 rounded-2xl p-4 sm:p-5 text-white shadow-lg border-2 border-amber-300" style="background:linear-gradient(135deg,#b91c1c,#f59e0b)">
+        <div class="flex items-center gap-3 sm:gap-4"><div class="text-4xl sm:text-5xl">🎁</div>
+        <div class="flex-1"><div class="font-black text-lg sm:text-2xl">خصم إضافي ${BULK_PCT}% على أي فاتورة ${BULK_MIN.toLocaleString()} ج.م أو أكتر</div>
+        <div class="text-xs sm:text-sm opacity-95 mt-0.5">بيتحسب تلقائي في السلة على إجمالي المنتجات (قبل الشحن) • شوف كل العروض ←</div></div></div></a>`;
     function renderHome() {
       const count = s => products.filter(p => p.section === s.name).length;
-      let h = `<div class="mb-6"><h3 class="text-xl sm:text-2xl font-black text-gray-900">تسوّق حسب القسم</h3><p class="text-xs sm:text-sm text-gray-500 mt-0.5">اختار القسم وبعدين الفئة والنوع اللي محتاجه</p></div>
+      let h = bulkBannerHTML() + `<div class="mb-6"><h3 class="text-xl sm:text-2xl font-black text-gray-900">تسوّق حسب القسم</h3><p class="text-xs sm:text-sm text-gray-500 mt-0.5">اختار القسم وبعدين الفئة والنوع اللي محتاجه</p></div>
         <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-10">` + SECTIONS.map((s, i) => `
         <a href="/s/${i}" onclick="goSection(${i});return false;" class="block relative overflow-hidden rounded-2xl p-4 sm:p-5 text-right text-white shadow-md hover:shadow-xl hover:-translate-y-0.5 transition" style="background:linear-gradient(135deg,${s.grad[0]},${s.grad[1]})">
           <div class="absolute -left-4 -bottom-6 text-7xl sm:text-8xl opacity-20 select-none">${s.icon}</div>
@@ -1282,7 +1295,7 @@ window.addEventListener("error",e=>{try{const m="⚠️ خطأ في الصفحة
     window.renderProducts = function() {
       renderNav();
       const q = document.getElementById('searchInput').value.trim().toLowerCase();
-      const isHome = curSec < 0 && !q;
+      const isHome = curSec === -1 && !q;
       document.getElementById('homeView').classList.toggle('hidden', !isHome);
       document.getElementById('browseView').classList.toggle('hidden', isHome);
       document.getElementById('heroSection').classList.toggle('hidden', !isHome);
@@ -1290,12 +1303,15 @@ window.addEventListener("error",e=>{try{const m="⚠️ خطأ في الصفحة
 
       const S = SECTIONS[curSec], G = S && curGroup >= 0 ? S.groups[curGroup] : null, SB = G && curSub >= 0 ? G.subs[curSub][0] : null;
       const crumb = (label, js) => js ? `<button onclick="${js}" class="hover:text-amber-700">${label}</button><span>›</span>` : `<span class="text-gray-900">${label}</span>`;
-      document.getElementById('crumbs').innerHTML = crumb('الرئيسية', 'goSection(-1)') + (S ? (G ? crumb(S.name, `goSection(${curSec})`) + (SB ? crumb(G.name, `goSection(${curSec},${curGroup})`) + crumb(esc(SB)) : crumb(G.name)) : crumb(S.name)) : crumb(`نتائج البحث عن «${esc(q)}»`));
+      document.getElementById('crumbs').innerHTML = crumb('الرئيسية', 'goSection(-1)') + (curSec === -2 ? crumb('العروض') : S ? (G ? crumb(S.name, `goSection(${curSec})`) + (SB ? crumb(G.name, `goSection(${curSec},${curGroup})`) + crumb(esc(SB)) : crumb(G.name)) : crumb(S.name)) : crumb(`نتائج البحث عن «${esc(q)}»`));
 
       const head = document.getElementById('browseHead');
       if (S) {
         head.style.background = `linear-gradient(135deg,${S.grad[0]},${S.grad[1]})`;
         head.innerHTML = `<div class="flex items-center gap-3"><div class="text-4xl">${SB ? (G.subs[curSub][1]) : G ? G.icon : S.icon}</div><div><h3 class="text-lg sm:text-2xl font-black">${esc(SB || (G ? G.name : S.name))}</h3><p class="text-xs opacity-90">${G ? `${S.name} › ${G.name}` : S.tagline}</p></div></div>`;
+      } else if (curSec === -2 && !q) {
+        head.style.background = 'linear-gradient(135deg,#991b1b,#ea580c)';
+        head.innerHTML = `<h3 class="text-lg sm:text-2xl font-black">🔥 العروض</h3><p class="text-xs opacity-90">كل المنتجات اللي عليها خصم • وخصم إضافي ${BULK_PCT}% على أي فاتورة ${BULK_MIN.toLocaleString()} ج.م أو أكتر</p>`;
       } else {
         head.style.background = 'linear-gradient(135deg,#111827,#374151)';
         head.innerHTML = `<h3 class="text-lg font-black">🔍 نتائج البحث</h3><p class="text-xs opacity-80">في كل الأقسام</p>`;
@@ -1307,8 +1323,8 @@ window.addEventListener("error",e=>{try{const m="⚠️ خطأ في الصفحة
       if (G) sc.innerHTML = `<a href="/s/${curSec}/${curGroup}" onclick="goSection(${curSec},${curGroup});return false;" class="chip sub ${curSub < 0 ? 'on' : ''}">الكل</a>` + G.subs.map((x, k) => `<a href="/s/${curSec}/${curGroup}/${k}" onclick="goSection(${curSec},${curGroup},${k});return false;" class="chip sub ${curSub === k ? 'on' : ''}">${x[1]} ${esc(x[0])}</a>`).join('');
 
       let list = products.filter(p => (!S || p.section === S.name) && (!G || p.group === G.name) && (!SB || p.sub === SB) &&
-        (!q || [p.name, p.code, p.sub, p.group, p.section, p.description].some(x => String(x || '').toLowerCase().includes(q))));
-      const sort = document.getElementById('sortSel').value;
+        (curSec !== -2 || offPct(p) > 0) && (!q || [p.name, p.code, p.sub, p.group, p.section, p.description].some(x => String(x || '').toLowerCase().includes(q))));
+      const sort = (curSec === -2 && !q && document.getElementById('sortSel').value === 'def') ? 'off' : document.getElementById('sortSel').value;
       if (sort === 'asc') list.sort((a, b) => a.price - b.price);
       else if (sort === 'desc') list.sort((a, b) => b.price - a.price);
       else if (sort === 'off') list.sort((a, b) => offPct(b) - offPct(a));
@@ -1332,7 +1348,7 @@ window.addEventListener("error",e=>{try{const m="⚠️ خطأ في الصفحة
       if (i >= 0) { document.getElementById('searchInput').value = ''; document.getElementById('mobileSearchInput').value = ''; }
       if (push) { try { history.pushState(null, '', secPath(curSec, curGroup, curSub)); } catch (e) {} }
       renderProducts();
-      const top = i < 0 ? 0 : document.getElementById('productsSection').getBoundingClientRect().top + window.scrollY - 150;
+      const top = i === -1 ? 0 : document.getElementById('productsSection').getBoundingClientRect().top + window.scrollY - 150;
       window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
     };
 
@@ -1431,10 +1447,17 @@ window.addEventListener("error",e=>{try{const m="⚠️ خطأ في الصفحة
         return sum + (unitSave * Number(item.qty || 1));
       }, 0);
       const shipping = getCurrentShipping();
-      const total = subtotal + shipping - getPointsDiscount(subtotal);
+      const total = subtotal + shipping - getExtraDiscount(subtotal) - getPointsDiscount(subtotal);
 
       document.getElementById('subtotalText').textContent = `${subtotal.toLocaleString()} ج.م`;
       document.getElementById('discountText').textContent = discount > 0 ? `- ${discount.toLocaleString()} ج.م` : `0 ج.م`;
+      const extra = getExtraDiscount(subtotal);
+      document.getElementById('extraDiscountRow').classList.toggle('hidden', !extra);
+      document.getElementById('extraDiscountLabel').textContent = `🎁 خصم إضافي ${BULK_PCT}% (فاتورة ${BULK_MIN.toLocaleString()}+):`;
+      document.getElementById('extraDiscountText').textContent = `- ${extra.toLocaleString()} ج.م`;
+      const hint = document.getElementById('bulkHint');
+      hint.classList.toggle('hidden', !!extra || !subtotal);
+      if (!extra && subtotal) hint.textContent = `🎁 ضيف ${(BULK_MIN - subtotal).toLocaleString()} ج.م كمان وخد خصم إضافي ${BULK_PCT}% على الفاتورة`;
       document.getElementById('shippingText').textContent = `${shipping.toLocaleString()} ج.م`;
       document.getElementById('totalText').textContent = `${total.toLocaleString()} ج.م`;
       renderPointsBox(subtotal);
@@ -1536,7 +1559,7 @@ window.addEventListener("error",e=>{try{const m="⚠️ خطأ في الصفحة
 
     function syncVodafoneDefaultAmount() {
       const subtotal = cart.reduce((sum, item) => sum + (Number(item.price || 0) * Number(item.qty || 1)), 0);
-      const total = subtotal + getCurrentShipping() - getPointsDiscount(subtotal);
+      const total = subtotal + getCurrentShipping() - getExtraDiscount(subtotal) - getPointsDiscount(subtotal);
       const inputEl = document.getElementById('vfPartialAmount');
       if (!inputEl) return;
       if (inputEl.value.trim() === "" || lastAutoInvoiceDefault === null || Number(inputEl.value) === lastAutoInvoiceDefault) {
@@ -1801,7 +1824,7 @@ window.addEventListener("error",e=>{try{const m="⚠️ خطأ في الصفحة
 
     window.updateVodafoneBreakdownPreview = function() {
       const subtotal = cart.reduce((sum, item) => sum + (Number(item.price || 0) * Number(item.qty || 1)), 0);
-      const total = subtotal + getCurrentShipping() - getPointsDiscount(subtotal);
+      const total = subtotal + getCurrentShipping() - getExtraDiscount(subtotal) - getPointsDiscount(subtotal);
       const wallet = (storeSettings.vodafoneWallet || defaultSettings.vodafoneWallet || "01063152501").trim();
       const prefixEl = document.getElementById('vfCodePrefix');
       if (prefixEl) prefixEl.textContent = `*9*7*${wallet}*`;
@@ -2017,6 +2040,8 @@ window.addEventListener("error",e=>{try{const m="⚠️ خطأ في الصفحة
         codRemainingAmount: codRemainingAmount,
         items: orderItems,
         subtotal,
+        extraDiscount: getExtraDiscount(subtotal),
+        extraDiscountPct: getExtraDiscount(subtotal) ? BULK_PCT : 0,
         shipping,
         total,
         status: "جديد",
@@ -2137,7 +2162,7 @@ window.addEventListener("error",e=>{try{const m="⚠️ خطأ في الصفحة
       if (method !== 'فودافون كاش' && method !== 'إنستا باي') { showToast("⚠️ لازم تدفع الشحن على الأقل بفودافون كاش عشان تأكد الطلب"); return; }
       if (method === 'إنستا باي' && !ipRefVal) { showToast("⚠️ اكتب رقم عملية التحويل على إنستا باي"); return; }
       const subtotal = cart.reduce((sum, item) => sum + (item.price * item.qty), 0);
-      const total = subtotal + shipping - getPointsDiscount(subtotal);
+      const total = subtotal + shipping - getExtraDiscount(subtotal) - getPointsDiscount(subtotal);
       const vfTxRef = (document.getElementById('vfTxRef')?.value || "").trim();
       const vfPartialInputStr = (document.getElementById('vfPartialAmount')?.value || "").trim();
       const vfPartialRaw = parseFloat(vfPartialInputStr);
@@ -2443,7 +2468,7 @@ window.addEventListener("error",e=>{try{const m="⚠️ خطأ في الصفحة
     window.getPointsDiscount = function(sub) {
       const L = loy(); if (!usePoints || !curUser || !L.enabled) return 0;
       const blocks = Math.floor(availPts() / L.redeemPoints);
-      return Math.max(0, Math.min(blocks * L.redeemValue, Math.floor(sub * L.maxPercent / 100)));
+      return Math.max(0, Math.min(blocks * L.redeemValue, Math.floor((sub - getExtraDiscount(sub)) * L.maxPercent / 100)));
     };
     window.getPointsUsed = function(sub) { const L = loy(), d = getPointsDiscount(sub); return d ? Math.ceil(d / L.redeemValue) * L.redeemPoints : 0; };
     window.renderPointsBox = function(sub) {
@@ -2478,7 +2503,7 @@ window.addEventListener("error",e=>{try{const m="⚠️ خطأ في الصفحة
       if (sub === undefined) sub = cart.reduce((t, i) => t + Number(i.price || 0) * Number(i.qty || 1), 0);
       $a('ipHandle').textContent = storeSettings.instapayHandle || '—';
       $a('ipPhone').textContent = storeSettings.instapayPhone || '';
-      $a('ipAmount').textContent = (sub + getCurrentShipping() - getPointsDiscount(sub)).toLocaleString() + ' ج.م';
+      $a('ipAmount').textContent = (sub + getCurrentShipping() - getExtraDiscount(sub) - getPointsDiscount(sub)).toLocaleString() + ' ج.م';
     };
     window.copyIp = function() { try { navigator.clipboard.writeText(storeSettings.instapayHandle || ''); showToast('تم النسخ ✅'); } catch (e) {} };
 
