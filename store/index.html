@@ -1152,7 +1152,12 @@ window.addEventListener("error",e=>{try{const m="⚠️ خطأ في الصفحة
         appAuth = getAuth(app);
         initAccount();
 
-        const settingsSnap = await getDoc(doc(appDb, "settings", "store"));
+        /* قراءات أقل: الإعدادات بتيجي من الملف الثابت (catalog-meta.json) بدل قراءة Firestore لكل زائر */
+        let staticSettings = null;
+        try { const mr0 = await fetch('/catalog-meta.json', { cache: 'no-cache' }); const m0 = mr0.ok ? await mr0.json() : null; if (m0 && m0.settings && typeof m0.settings === 'object') staticSettings = m0.settings; } catch (e) {}
+        let settingsSnap;
+        if (staticSettings) settingsSnap = { exists: () => true, data: () => staticSettings };
+        else { try { settingsSnap = await getDoc(doc(appDb, "settings", "store")); } catch (e) { console.warn("settings read failed", e); settingsSnap = { exists: () => false }; } }
         if (settingsSnap.exists()) {
           storeSettings = {
             ...defaultSettings,
