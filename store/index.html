@@ -1264,9 +1264,43 @@ window.addEventListener("error",e=>{try{const m="⚠️ خطأ في الصفحة
       nav.innerHTML = b(-1, '🏠 الرئيسية', curSec === -1) + b(-2, '🔥 العروض', curSec === -2) + SECTIONS.map((s, i) => b(i, `${s.icon} ${s.name}`, curSec === i)).join('');
     }
 
-    const bulkBannerHTML = () => `<a href="/s/offers" onclick="goSection(-2);return false;" class="block mb-6 rounded-2xl p-4 sm:p-5 text-white shadow-lg border-2 border-amber-300" style="background:linear-gradient(135deg,#b91c1c,#f59e0b)">
+    const bulkBannerHTML = () => `<div role="button" tabindex="0" onclick="openBulkOffer()" onkeydown="if(event.key==='Enter')openBulkOffer()" class="block cursor-pointer mb-6 rounded-2xl p-4 sm:p-5 text-white shadow-lg border-2 border-amber-300" style="background:linear-gradient(135deg,#b91c1c,#f59e0b)">
         <div class="flex items-center gap-3 sm:gap-4"><div class="text-4xl sm:text-5xl">🎁</div>
-        <div class="flex-1"><div class="font-black text-lg sm:text-2xl">خصم إضافي ${BULK_PCT}% على أي فاتورة ${BULK_MIN.toLocaleString()} ج.م أو أكتر</div></div></div></a>`;
+        <div class="flex-1"><div class="font-black text-lg sm:text-2xl">خصم إضافي ${BULK_PCT}% على أي فاتورة ${BULK_MIN.toLocaleString()} ج.م أو أكتر</div></div></div></div>`;
+    window.openBulkOffer = function() {
+      let m = document.getElementById('bulkOfferModal');
+      if (!m) {
+        m = document.createElement('div'); m.id = 'bulkOfferModal';
+        m.className = 'fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/60';
+        m.setAttribute('onclick', 'if(event.target===this)closeBulkOffer()');
+        const ex = n => (Math.round(n * BULK_PCT / 100)).toLocaleString();
+        m.innerHTML = `<div class="bg-white rounded-3xl max-w-md w-full max-h-[90vh] overflow-y-auto shadow-2xl text-right" dir="rtl">
+          <div class="p-5 text-white rounded-t-3xl relative" style="background:linear-gradient(135deg,#b91c1c,#f59e0b)">
+            <button onclick="closeBulkOffer()" aria-label="إغلاق" class="absolute top-3 left-3 w-8 h-8 rounded-full bg-white/25 hover:bg-white/40 font-black">✕</button>
+            <div class="text-4xl mb-1">🎁</div>
+            <h3 class="text-xl font-black leading-snug">خصم إضافي ${BULK_PCT}% على فاتورتك</h3>
+          </div>
+          <div class="p-5 space-y-3 text-gray-800">
+            <p class="font-bold leading-relaxed">أهلاً بيك في الچودي 💛 كل ما تشتري أكتر، بنكافئك أكتر!</p>
+            <p class="leading-relaxed text-sm">لو إجمالي منتجاتك وصل <b>${BULK_MIN.toLocaleString()} ج.م أو أكتر</b> (قبل الشحن)، بتاخد <b class="text-red-600">خصم إضافي ${BULK_PCT}%</b> على الفاتورة كلها، وبيتحسب لوحده في السلة من غير أي كود.</p>
+            <div class="bg-amber-50 border border-amber-200 rounded-2xl p-3 text-sm space-y-1">
+              <div class="font-black text-amber-900">وكل ما فاتورتك تكبر، توفيرك بالجنيه بيكبر معاها:</div>
+              <div class="flex justify-between"><span>فاتورة ${BULK_MIN.toLocaleString()} ج.م</span><b class="text-green-700">توفّر ${ex(BULK_MIN)} ج.م</b></div>
+              <div class="flex justify-between"><span>فاتورة ${(BULK_MIN * 2).toLocaleString()} ج.م</span><b class="text-green-700">توفّر ${ex(BULK_MIN * 2)} ج.م</b></div>
+              <div class="flex justify-between"><span>فاتورة ${(BULK_MIN * 3).toLocaleString()} ج.م</span><b class="text-green-700">توفّر ${ex(BULK_MIN * 3)} ج.م</b></div>
+            </div>
+            <p class="text-xs text-gray-500">الخصم على إجمالي المنتجات بعد خصومات الأصناف، ومصاريف الشحن بتتضاف بعده.</p>
+            <div class="flex gap-2 pt-1">
+              <button onclick="closeBulkOffer();goSection(-2)" class="flex-1 bg-gray-900 hover:bg-amber-600 text-white font-bold py-2.5 rounded-xl text-sm transition">🔥 شوف كل العروض</button>
+              <button onclick="closeBulkOffer()" class="px-4 bg-gray-100 hover:bg-gray-200 font-bold rounded-xl text-sm">تمام</button>
+            </div>
+          </div></div>`;
+        document.body.appendChild(m);
+      }
+      m.classList.remove('hidden');
+    };
+    window.closeBulkOffer = function() { const m = document.getElementById('bulkOfferModal'); if (m) m.classList.add('hidden'); };
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') closeBulkOffer(); });
     function renderHome() {
       const count = s => products.filter(p => p.section === s.name).length;
       let h = bulkBannerHTML() + `<div class="mb-6"><h3 class="text-xl sm:text-2xl font-black text-gray-900">تسوّق حسب القسم</h3><p class="text-xs sm:text-sm text-gray-500 mt-0.5">اختار القسم وبعدين الفئة والنوع اللي محتاجه</p></div>
