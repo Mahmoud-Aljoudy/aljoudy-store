@@ -48,8 +48,13 @@ def run():
     mp = os.path.join(ROOT, "catalog-meta.json")
     old = {}
     if os.path.exists(mp): old = json.load(open(mp))
+    sdict = {k: val(v) for k, v in s.get("fields", {}).items()}
     if not force and ver and old.get("ver") == ver:
-        print("unchanged", ver); return
+        if old.get("settings") == sdict:
+            print("unchanged", ver); return
+        # only store settings changed: refresh meta without re-reading products (1 read instead of ~550)
+        json.dump({"ver": ver, "count": old.get("count"), "settings": sdict}, open(mp, "w"), ensure_ascii=False)
+        print("settings-only", ver); return
     docs, tok = [], ""
     while True:
         u = f"{BASE}/products?pageSize=300" + (f"&pageToken={urllib.parse.quote(tok)}" if tok else "")
@@ -67,6 +72,6 @@ def run():
     if len(out) < 50:  # sanity: never publish a truncated catalog
         print("refusing: only", len(out), "products"); return
     json.dump(out, open(os.path.join(ROOT, "catalog.json"), "w"), ensure_ascii=False, separators=(",", ":"))
-    json.dump({"ver": ver, "count": len(out)}, open(mp, "w"))
+    json.dump({"ver": ver, "count": len(out), "settings": sdict}, open(mp, "w"), ensure_ascii=False)
     print("changed", ver, len(out))
 main()
