@@ -717,7 +717,9 @@ function norm0(p) {
   return classify({ ...p, id: String(p.id), code: String(p.code ?? "").trim(), price, discount, oldPrice: discount > 0 ? price + discount : 0, cost: num(p.cost), stock: num(p.stock), visible: p.visible !== false,
     colors: Array.isArray(p.colors) ? p.colors : String(p.colors || "").split(/[,،]/).map(s => s.trim()).filter(Boolean), description: p.description || "", badge: p.badge || "", image: p.image || "", images: Array.isArray(p.images) ? p.images : (p.image ? [p.image] : []) });
 }
-const norm = p => withImages(norm0(p));
+const isGenImg = u => typeof u === "string" && (u.startsWith("data:image/svg") || u.includes("loremflickr.com"));
+const stripGen = p => { const ims = (Array.isArray(p.images) ? p.images : []).filter(u => !isGenImg(u)); return { ...p, images: ims, image: isGenImg(p.image) ? (ims[0] || "") : (p.image || ims[0] || "") }; };
+const norm = p => stripGen(withImages(norm0(p)));
 const byId = id => items.find(p => p.id === String(id));
 const bumpVer = () => { const v = Date.now(); return setDoc(doc(db, "settings", "store"), { catalogVer: v, productsCount: items.filter(p => !p.demo).length }, { merge: true }).then(() => { S.catalogVer = v; try { writeCache(); } catch (e) {} }).catch(e => console.warn("catalogVer", e)); };
 /* تعديلات لحظية: كل تعديل/إضافة/حذف منتج بيتكتب كمان جوه settings/store (liveEdits/liveDel) والمتجر بيطبّقه فورًا من نفس القراءة الواحدة، لحد ما التصدير ياخده. بنشيل الأقدم من 6 ساعات ونحافظ على الحجم تحت 500KB */
@@ -736,7 +738,7 @@ async function liveWrite(edits, dels) {
   } catch (e) { console.warn("liveWrite", e); }
 }
 async function sync(p) {
-  if (p.demo) return; const { cost, ...pub } = p;
+  if (p.demo) return; const { cost, ...pub0 } = p; const pub = stripGen(pub0);
   await setDoc(doc(db, "products", p.id), pub, { merge: true }); await setDoc(doc(db, "product_costs", p.id), { cost }, { merge: true });
   /* أسعار لحظية: نكتب آخر سعر للمنتج + نرفع catalogVer في كتابة واحدة على settings/store، والمتجر بيقراها فورًا (من غير ما يستنى التصدير) */
   const v = Date.now();
