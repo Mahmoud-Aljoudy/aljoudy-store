@@ -631,7 +631,7 @@ window.addEventListener("error",e=>{try{const m="⚠️ خطأ في الصفحة
       <div>
         <h5 class="text-white font-bold mb-3">العنوان والتواصل</h5>
         <ul class="space-y-2 text-sm text-gray-400">
-          <li>📍 <strong class="text-gray-200">العنوان:</strong> <span id="footerAddress">كفر بتبس بجوار الجمعية الزراعية</span></li>
+          <li>📍 <strong class="text-gray-200">العنوان:</strong> <span id="footerAddress">كفر بتبس بجوار الجمعية الزراعية، محافظة المنوفية، مركز تلا</span></li>
           <li>📞 <strong class="text-gray-200">هاتف وواتساب:</strong> <a id="footerPhoneLink" href="tel:01063152501" class="text-amber-400 font-bold" dir="ltr"><span id="footerPhoneText">01063152501</span></a></li>
           <li>💳 <strong class="text-gray-200">فودافون كاش:</strong> <span id="footerVodafone" class="text-amber-400 font-bold" dir="ltr">01063152501</span></li>
         </ul>
@@ -996,7 +996,7 @@ window.addEventListener("error",e=>{try{const m="⚠️ خطأ في الصفحة
       heroTitle: "كل اللي بيتك وعيلتك محتاجينه من الچودي",
       heroSubtitle: "مفروشات فاخرة • ملابس رجالي وحريمي وأطفال • إكسسوارات ونظارات وساعات • كتب وأدوات مكتبية — بأسعار تنافسية وتوصيل لحد باب البيت.",
       heroPriceBadge: "أسعار تبدأ من 8 ج.م",
-      address: "كفر بتبس بجوار الجمعية الزراعية",
+      address: "كفر بتبس بجوار الجمعية الزراعية، محافظة المنوفية، مركز تلا",
       phone: "01063152501",
       whatsapp: "201063152501",
       vodafoneWallet: "01063152501",
@@ -1217,10 +1217,11 @@ window.applyLive = function(raw) { try { const E = window.__liveEdits, D = windo
             let d = null; const ck = 'alj_lp_v1';
             try { const c = JSON.parse(sessionStorage.getItem(ck) || 'null'); if (c && Date.now() - c.t < 45000) d = c.d; } catch (e) {}
             let lo = null;
-            try { const c = JSON.parse(sessionStorage.getItem(ck) || 'null'); if (c && Date.now() - c.t < 45000) { lo = c.o || null; window.__liveEdits = c.e || null; window.__liveDel = c.x || null; } } catch (e) {}
-            if (!d) { const sn = await getDoc(doc(appDb, 'settings', 'store')); const dd = sn.exists() ? sn.data() : {}; d = dd.livePrices || {}; if (Array.isArray(dd.offers) && Number(dd.offersT) > (window.__exportedAt || 0)) lo = dd.offers; window.__liveEdits = dd.liveEdits || null; window.__liveDel = dd.liveDel || null; try { sessionStorage.setItem(ck, JSON.stringify({ t: Date.now(), d, o: lo, e: window.__liveEdits, x: window.__liveDel })); } catch (e) { try { sessionStorage.setItem(ck, JSON.stringify({ t: Date.now(), d })); } catch (e2) {} } }
+            try { const c = JSON.parse(sessionStorage.getItem(ck) || 'null'); if (c && Date.now() - c.t < 45000) { window.__liveSettings = c.s || null; lo = c.o || null; window.__liveEdits = c.e || null; window.__liveDel = c.x || null; } } catch (e) {}
+            if (!d) { const sn = await getDoc(doc(appDb, 'settings', 'store')); const dd = sn.exists() ? sn.data() : {}; d = dd.livePrices || {}; if (Array.isArray(dd.offers) && Number(dd.offersT) > (window.__exportedAt || 0)) lo = dd.offers; window.__liveEdits = dd.liveEdits || null; window.__liveDel = dd.liveDel || null; if (Number(dd.settingsT) > (window.__exportedAt || 0)) { const ls = { ...dd }; ['offers','offersT','liveEdits','liveDel','livePrices','catalogVer','settingsT'].forEach(k => delete ls[k]); window.__liveSettings = ls; } try { sessionStorage.setItem(ck, JSON.stringify({ t: Date.now(), d, o: lo, e: window.__liveEdits, x: window.__liveDel, s: window.__liveSettings || null })); } catch (e) { try { sessionStorage.setItem(ck, JSON.stringify({ t: Date.now(), d })); } catch (e2) {} } }
             window.__lp = d;
             let changed = false;
+            if (window.__liveSettings) { try { Object.assign(storeSettings, window.__liveSettings); applySettingsToUI(); } catch (e) {} }
             /* عروض لحظية: الأدمن بيكتب العروض + offersT في نفس وثيقة settings/store؛ لو أحدث من آخر تصدير نستخدمها فورًا */
             if (window.__rawCat && (window.__liveEdits || window.__liveDel)) { products = prep(applyLive(window.__rawCat)); changed = true; }
             if (lo) { window.__liveOffers = lo; changed = true; scheduleOfferTick(); try { updateCartUI(); } catch (e) {} }

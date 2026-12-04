@@ -1135,7 +1135,7 @@ window.saveSettings = async () => {
   const next = { ...["storeName", "storeSubName", "phone", "whatsapp", "address", "topBannerText", "heroTitle", "heroSubtitle", "heroPriceBadge", "notifyWebhook", "vodafoneWallet", "instapayHandle", "instapayPhone"].reduce((o, k) => (o[k] = t(k), o), {}),
     enableCOD: g("enableCOD").checked, enableVodafone: g("enableVodafone").checked, enableInstaPay: g("enableInstaPay").checked, auth: { phone: g("auth_phone").checked, email: g("auth_email").checked, google: g("auth_google").checked, facebook: g("auth_facebook").checked }, govRates,
     loyalty: { enabled: g("loy_enabled").checked, spendUnit: Math.max(1, n("loy_spendUnit")), pointsPerUnit: n("loy_pointsPerUnit"), redeemPoints: Math.max(1, n("loy_redeemPoints")), redeemValue: n("loy_redeemValue"), maxPercent: Math.min(100, n("loy_maxPercent")) } };
-  try { await setDoc(doc(db, "settings", "store"), next, { merge: true }); S = { ...S, ...next }; toast("✓ تم حفظ الإعدادات"); } catch (e) { fail(e); }
+  try { const v = Date.now(); next.settingsT = v; next.catalogVer = v; await setDoc(doc(db, "settings", "store"), next, { merge: true }); S = { ...S, ...next }; toast("✓ تم حفظ الإعدادات وبتظهر في المتجر فورًا"); } catch (e) { fail(e); }
 };
 
 
