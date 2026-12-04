@@ -719,7 +719,7 @@ function norm0(p) {
 }
 const norm = p => withImages(norm0(p));
 const byId = id => items.find(p => p.id === String(id));
-const bumpVer = () => { const v = Date.now(); return setDoc(doc(db, "settings", "store"), { catalogVer: v }, { merge: true }).then(() => { S.catalogVer = v; try { writeCache(); } catch (e) {} }).catch(e => console.warn("catalogVer", e)); };
+const bumpVer = () => { const v = Date.now(); return setDoc(doc(db, "settings", "store"), { catalogVer: v, productsCount: items.filter(p => !p.demo).length }, { merge: true }).then(() => { S.catalogVer = v; try { writeCache(); } catch (e) {} }).catch(e => console.warn("catalogVer", e)); };
 /* تعديلات لحظية: كل تعديل/إضافة/حذف منتج بيتكتب كمان جوه settings/store (liveEdits/liveDel) والمتجر بيطبّقه فورًا من نفس القراءة الواحدة، لحد ما التصدير ياخده. بنشيل الأقدم من 6 ساعات ونحافظ على الحجم تحت 500KB */
 const LIVE_F = ["badge", "category", "code", "colors", "description", "discount", "group", "icon", "image", "images", "name", "oldPrice", "price", "section", "sizes", "stock", "sub", "variants", "visible"];
 const pickLive = pub => { const o = {}; LIVE_F.forEach(k => { if (pub[k] !== undefined) o[k] = pub[k]; }); const big = x => typeof x === "string" && x.startsWith("data:") && x.length > 60000; if (big(o.image)) delete o.image; if (Array.isArray(o.images)) o.images = o.images.filter(x => !big(x)); return o; };
@@ -773,7 +773,7 @@ window.deleteSelected = async () => {
 const CACHE_KEY = "alj_admin_products_v2";
 const readCacheFull = () => { try { const c = JSON.parse(localStorage.getItem(CACHE_KEY) || "null"); return c && Array.isArray(c.data) && c.data.length ? c : null; } catch (e) { return null; } };
 const readCache = () => { const c = readCacheFull(); return c ? c.data : null; };
-const writeCache = () => { try { const s = JSON.stringify({ t: Date.now(), ver: String(S.catalogVer || ""), data: items.filter(p => !p.demo) }); if (s.length < 3500000) localStorage.setItem(CACHE_KEY, s); } catch (e) {} };
+const writeCache = () => { try { const s = JSON.stringify({ t: Date.now(), ver: String(S.catalogVer || ""), count: items.filter(p => !p.demo).length, data: items.filter(p => !p.demo) }); if (s.length < 3500000) localStorage.setItem(CACHE_KEY, s); } catch (e) {} };
 async function loadProducts() {
   const demos = items.filter(p => p.demo), costs = {};
   /* المنتجات والتكاليف بيتحمّلوا مع بعض (بدل واحد ورا التاني) */
@@ -1278,7 +1278,8 @@ async function boot() {
   /* قراءات أقل: لو نسخة الجهاز لسه بنفس catalogVer (آخر تعديل) منحمّلش المنتجات والتكاليف من Firestore تاني */
   await pSet;
   const cf = readCacheFull();
-  const fresh = cf && cf.ver && String(cf.ver) === String(S.catalogVer || "") && (Date.now() - (cf.t || 0)) < 24 * 3600 * 1000;
+  const pcOk = S.productsCount === undefined || Number(cf.count) === Number(S.productsCount);
+  const fresh = cf && cf.ver && String(cf.ver) === String(S.catalogVer || "") && (Date.now() - (cf.t || 0)) < 24 * 3600 * 1000 && pcOk;
   if (!(shownFromCache && fresh)) { try { await loadProducts(); } catch (e) { fail(e, "تعذر تحميل المنتجات"); } }
   const dirty = items.some(p => $("code_" + p.id) && isDirty(p));
   if (!shownFromCache) initFilters();
