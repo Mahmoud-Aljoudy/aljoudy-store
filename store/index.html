@@ -1162,7 +1162,7 @@ window.addEventListener("error",e=>{try{const m="⚠️ خطأ في الصفحة
       const hasConfig = firebaseConfig.apiKey && !firebaseConfig.apiKey.startsWith("__");
       if (!hasConfig) { renderProducts(); return; }
 
-        const prep = list => list.filter(p => p.visible !== false && !p.demo).map(p => { const q = withImages(classify({ ...p, price: Number(p.price) || 0, oldPrice: Number(p.oldPrice) || 0, colors: Array.isArray(p.colors) ? p.colors : [] })); q._bp = q.price; q._bo = q.oldPrice; const e = offerEff(q.id, q.price, q.oldPrice); q.price = e.price; q.oldPrice = e.oldPrice; return q; });
+        const prep = list => list.filter(p => p.visible !== false && !p.demo).map(p => { const q = withImages(classify({ ...p, price: Number(p.price) || 0, oldPrice: Number(p.oldPrice) || 0, colors: Array.isArray(p.colors) ? p.colors : [] })); q._bp = q.price; q._bo = q.oldPrice; { const lp = window.__lp && window.__lp[q.id]; if (lp && Number(lp.t) > (window.__exportedAt || 0) && Number(lp.price) > 0) { q._bp = Number(lp.price); q._bo = Number(lp.oldPrice) || 0; } } const e = offerEff(q.id, q.price, q.oldPrice); q.price = e.price; q.oldPrice = e.oldPrice; return q; });
         // طوارئ: لو Firestore واقف (مثلاً حصة القراءة خلصت) حمّل نسخة الكتالوج الثابتة من الاستضافة
         const loadStaticCatalog = async () => {
           try {
@@ -1189,7 +1189,7 @@ window.addEventListener("error",e=>{try{const m="⚠️ خطأ في الصفحة
 
         /* قراءات أقل: الإعدادات بتيجي من الملف الثابت (catalog-meta.json) بدل قراءة Firestore لكل زائر */
         let staticSettings = null;
-        try { const mr0 = await fetch('/catalog-meta.json', { cache: 'no-cache' }); const m0 = mr0.ok ? await mr0.json() : null; if (m0 && m0.settings && typeof m0.settings === 'object') staticSettings = m0.settings; } catch (e) {}
+        try { const mr0 = await fetch('/catalog-meta.json', { cache: 'no-cache' }); const m0 = mr0.ok ? await mr0.json() : null; if (m0 && m0.settings && typeof m0.settings === 'object') staticSettings = m0.settings; if (m0) window.__exportedAt = Number(m0.exportedAt) || 0; } catch (e) {}
         let settingsSnap;
         if (staticSettings) settingsSnap = { exists: () => true, data: () => staticSettings };
         else { try { settingsSnap = await getDoc(doc(appDb, "settings", "store")); } catch (e) { console.warn("settings read failed", e); settingsSnap = { exists: () => false }; } }
@@ -1206,6 +1206,18 @@ window.addEventListener("error",e=>{try{const m="⚠️ خطأ في الصفحة
         }
 
         paintAccount();
+        /* أسعار لحظية: الأدمن بيكتب آخر تعديل لكل منتج جوه settings/store.livePrices؛ قراءة وثيقة واحدة (مخزنة 45 ثانية في الجلسة) وبتتطبق على اللي اتعدل بعد آخر تصدير */
+        (async () => {
+          try {
+            let d = null; const ck = 'alj_lp_v1';
+            try { const c = JSON.parse(sessionStorage.getItem(ck) || 'null'); if (c && Date.now() - c.t < 45000) d = c.d; } catch (e) {}
+            if (!d) { const sn = await getDoc(doc(appDb, 'settings', 'store')); d = (sn.exists() && sn.data().livePrices) || {}; try { sessionStorage.setItem(ck, JSON.stringify({ t: Date.now(), d })); } catch (e) {} }
+            window.__lp = d;
+            let changed = false;
+            (products || []).forEach(p => { const lp = d[p.id]; if (p._bp !== undefined && lp && Number(lp.t) > (window.__exportedAt || 0) && Number(lp.price) > 0 && (p._bp !== Number(lp.price) || p._bo !== (Number(lp.oldPrice) || 0))) { p._bp = Number(lp.price); p._bo = Number(lp.oldPrice) || 0; changed = true; } });
+            if (changed) { reapplyOfferPrices(); renderProducts(); }
+          } catch (e) { console.warn('live prices skipped', e); }
+        })();
         // الأصناف بتتحفظ على جهاز العميل، ومش بتتحمّل تاني من Firebase إلا لو الأدمن غيّر حاجة (catalogVer)
         const ver = storeSettings.catalogVer || 0, CK = "aljoudy_products_cache_v3";
         // الطريق الأساسي: كتالوج عام ثابت من الاستضافة (من غير قراءات Firestore). لو فشل أو قديم نكمل بالطريق القديم تحت.
