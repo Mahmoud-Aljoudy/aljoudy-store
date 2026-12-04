@@ -1280,6 +1280,7 @@ window.addEventListener("error",e=>{try{const m="⚠️ خطأ في الصفحة
           <div class="relative aspect-square bg-gray-100 overflow-hidden group cursor-pointer" onclick="openProductDetail('${p.id}')">
             <img src="${esc(prodImg(p))}" onerror="imgFallback(this,'${p.id}')" alt="${esc(p.name)}" loading="lazy" class="w-full h-full object-cover group-hover:scale-105 transition duration-300" />
             ${p.badge ? `<span class="absolute top-2 right-2 bg-gray-900/90 text-amber-300 text-[10px] sm:text-xs font-bold px-2 py-0.5 rounded-full">${esc(p.badge)}</span>` : ''}
+            ${(() => { const o = activeOffers().find(o => o.type === 'bogo' && offerHasProduct(o, p.id)); return o ? `<span class="absolute bottom-2 right-2 bg-green-600 text-white text-[10px] sm:text-xs font-black px-2 py-0.5 rounded-full shadow">🎁 اشترِ ${parseInt(o.buyQty) || 1} + ${parseInt(o.getQty) || 1} مجانًا</span>` : ''; })()}
             ${off ? `<span class="absolute top-2 left-2 bg-red-600 text-white text-[10px] sm:text-xs font-black px-2 py-0.5 rounded-full">-${off}%</span>` : ''}
             <button type="button" onclick="event.stopPropagation();shareProduct('${p.id}')" title="شارك المنتج" class="absolute bottom-2 left-2 bg-white/90 hover:bg-amber-500 hover:text-white text-gray-700 rounded-full w-8 h-8 flex items-center justify-center shadow transition text-sm">📤</button>
           </div>
