@@ -1065,7 +1065,7 @@ window.deleteFromDetail = async () => { if (!confirm("حذف الصنف نهائ
 // ===== الطلبات =====
 async function loadOrders() { try { orders = (await getDocs(collection(db, "orders"))).docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt))); } catch (e) { fail(e, "تعذر تحميل الطلبات"); } }
 /* قراءات أقل: الطلبات بتتخزن على الجهاز وبنجيب الجديد بس (createdAt أكبر من آخر طلب) بدل تحميل الكل كل 90 ثانية */
-const OC_KEY = "alj_admin_orders_v1";
+const OC_KEY = "alj_admin_orders_v2";
 const saveOrdersCache = () => { try { const s = JSON.stringify(orders); if (s.length < 3000000) localStorage.setItem(OC_KEY, s); } catch (e) {} };
 const readOrdersCache = () => { try { const c = JSON.parse(localStorage.getItem(OC_KEY) || "null"); return Array.isArray(c) && c.length ? c : null; } catch (e) { return null; } };
 async function loadOrdersNew() {
