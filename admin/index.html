@@ -1125,6 +1125,9 @@ window.saveSettings = async () => {
 // ===== العروض =====
 const O = window.O = { d: null, q: "" };
 const offList = () => Array.isArray(S.offers) ? S.offers : [];
+const dtLocal = ms => { const n = Number(ms); if (!n) return ""; const d = new Date(n - new Date(n).getTimezoneOffset() * 60000); return d.toISOString().slice(0, 16); };
+const dtFmt = ms => new Date(Number(ms)).toLocaleString("ar-EG", { dateStyle: "short", timeStyle: "short" });
+const offState = o => { const n = Date.now(), s = Number(o.startAt) || 0, e = Number(o.endAt) || 0; if (o.active === false) return "⏸ موقوف"; if (s && n < s) return "⏳ يبدأ " + dtFmt(s); if (e && n >= e) return "⌛ انتهى " + dtFmt(e); return "✅ شغّال" + (e ? " حتى " + dtFmt(e) : ""); };
 const offSummary = o => o.type === "bogo" ? `اشترِ ${o.buyQty || 1} وخد ${o.getQty || 1} مجانًا` : "مجموعة منتجات";
 window.renderOffers = renderOffers;
 function renderOffers() {
@@ -1138,7 +1141,7 @@ function renderOffers() {
   if (O.d) h += offerForm(); else {
     h += `<div class="flex items-center justify-between"><div class="font-black text-sm">🎁 عروض خاصة (${offList().length})</div><button onclick="newOffer()" class="tb">➕ عرض جديد</button></div>`;
     h += offList().map((o, i) => `<div class="card flex items-center gap-2">${o.image ? `<img src="${esc(o.image)}" class="w-14 h-14 rounded-lg object-cover" />` : `<div class="w-14 h-14 rounded-lg bg-orange-100 flex items-center justify-center text-2xl">🎁</div>`}
-      <div class="flex-1 min-w-0"><div class="font-black text-sm truncate">${esc(o.title)}</div><div class="text-[11px] text-gray-500">${offSummary(o)} • ${(o.productIds || []).length} منتج • ${o.active === false ? "⏸ موقوف" : "✅ شغّال"}</div></div>
+      <div class="flex-1 min-w-0"><div class="font-black text-sm truncate">${esc(o.title)}</div><div class="text-[11px] text-gray-500">${offSummary(o)} • ${(o.productIds || []).length} منتج • ${offState(o)}</div></div>
       <button onclick="editOffer(${i})" class="tb">تعديل</button><button onclick="delOffer(${i})" class="tb" style="color:#b91c1c">حذف</button></div>`).join("") || `<div class="text-xs text-gray-500 text-center py-4">لسه مفيش عروض خاصة. اضغط "عرض جديد".</div>`;
   }
   $("viewF").innerHTML = h;
@@ -1152,6 +1155,8 @@ function offerForm() {
     <div><label class="text-[11px] font-bold text-gray-600">نوع العرض</label><select class="fld" onchange="O.d.type=this.value;renderOffers()"><option value="list" ${d.type !== "bogo" ? "selected" : ""}>مجموعة منتجات (بتظهر في العروض)</option><option value="bogo" ${d.type === "bogo" ? "selected" : ""}>اشترِ X وخد Y مجانًا</option></select></div>
     ${d.type === "bogo" ? `<div class="grid grid-cols-2 gap-2"><div><label class="text-[11px] font-bold text-gray-600">اشترِ (عدد)</label><input type="number" min="1" class="fld" value="${d.buyQty || 1}" oninput="O.d.buyQty=Math.max(1,parseInt(this.value)||1)" /></div><div><label class="text-[11px] font-bold text-gray-600">وخد مجانًا (عدد)</label><input type="number" min="1" class="fld" value="${d.getQty || 1}" oninput="O.d.getQty=Math.max(1,parseInt(this.value)||1)" /></div></div><div class="text-[11px] text-gray-500">بيتحسب على المنتجات المختارة تحت: كل (اشترِ + مجانًا) قطع، الأرخص منهم مجانًا.</div>` : ""}
     <label class="flex items-center gap-2 text-xs font-bold"><input type="checkbox" class="w-4 h-4" ${d.active !== false ? "checked" : ""} onchange="O.d.active=this.checked" /> العرض شغّال</label>
+    <div class="grid grid-cols-2 gap-2"><div><label class="text-[11px] font-bold text-gray-600">يبدأ في (اختياري)</label><input type="datetime-local" class="fld" value="${dtLocal(d.startAt)}" onchange="O.d.startAt=this.value?new Date(this.value).getTime():0" /></div><div><label class="text-[11px] font-bold text-gray-600">ينتهي في (اختياري)</label><input type="datetime-local" class="fld" value="${dtLocal(d.endAt)}" onchange="O.d.endAt=this.value?new Date(this.value).getTime():0" /></div></div>
+    <div class="text-[10px] text-gray-500">سيبهم فاضيين = العرض شغّال طول ما هو مفعّل. بعد وقت الانتهاء الأسعار بترجع للعادي تلقائيًا من غير أي إجراء.</div>
     <div><label class="text-[11px] font-bold text-gray-600">صورة العرض</label><div class="flex items-center gap-2">${d.image ? `<img src="${esc(d.image)}" class="w-16 h-16 rounded-lg object-cover" />` : ""}<input type="file" accept="image/*" onchange="offImage(this)" class="text-xs" />${d.image ? `<button onclick="O.d.image='';renderOffers()" class="tb">إزالة</button>` : ""}</div></div>
     <div><label class="text-[11px] font-bold text-gray-600">المنتجات في العرض (${sel.size})</label><input id="of_q" class="fld" placeholder="ابحث بالاسم أو الكود" value="${esc(O.q)}" oninput="O.q=this.value;offSearchRefresh()" /></div>
     <div id="of_sel" class="space-y-1">${offSelHtml()}</div>
@@ -1181,6 +1186,7 @@ window.saveOffer = async () => {
   const d = O.d; if (!String(d.title || "").trim()) return toast("اكتب اسم العرض", true);
   if (!(d.productIds || []).length) return toast("اختار منتج واحد على الأقل", true);
   const { _new, _idx, ...o } = d; o.title = o.title.trim(); o.productIds = o.productIds.map(String); const pr = {}; o.productIds.forEach(id => { const v = Number((o.prices || {})[id]); if (v > 0) pr[id] = v; }); o.prices = pr;
+  o.startAt = Number(o.startAt) || 0; o.endAt = Number(o.endAt) || 0; if (o.startAt && o.endAt && o.endAt <= o.startAt) return toast("وقت الانتهاء لازم يكون بعد وقت البداية", true);
   const list = offList().slice(); if (_new) list.push(o); else list[_idx] = o;
   if (await persistOffers(list)) { O.d = null; renderOffers(); }
 };

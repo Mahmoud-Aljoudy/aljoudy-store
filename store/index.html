@@ -1022,7 +1022,10 @@ window.addEventListener("error",e=>{try{const m="⚠️ خطأ في الصفحة
     window.syncBulk = function() { const m = Number(storeSettings.bulkMin), p = Number(storeSettings.bulkPct); BULK_MIN = m > 0 ? m : 5000; BULK_PCT = (storeSettings.bulkPct === undefined || storeSettings.bulkPct === null || storeSettings.bulkPct === '' || isNaN(p)) ? 20 : Math.max(0, Math.min(20, p)); };
     // عروض يدوية من الأدمن (storeSettings.offers): list (مجموعة منتجات) و bogo (اشتري X وخد Y مجانًا على منتجات محددة)
     window.escA = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-    window.activeOffers = function() { return (Array.isArray(storeSettings.offers) ? storeSettings.offers : []).filter(o => o && o.active !== false); };
+    window.offerLive = function(o) { const n = Date.now(), st = Number(o.startAt) || 0, en = Number(o.endAt) || 0; return !(st && n < st) && !(en && n >= en); };
+    window.activeOffers = function() { return (Array.isArray(storeSettings.offers) ? storeSettings.offers : []).filter(o => o && o.active !== false && offerLive(o)); };
+    // عروض بميعاد: أول ما يوصل وقت البداية أو النهاية نعيد حساب الأسعار والعرض من غير أي تصدير أو قراءة من السيرفر
+    window.scheduleOfferTick = function() { try { clearTimeout(window._offTick); const n = Date.now(); let nx = Infinity; (Array.isArray(storeSettings.offers) ? storeSettings.offers : []).forEach(o => { if (!o || o.active === false) return; [o.startAt, o.endAt].forEach(t => { t = Number(t); if (t > n && t < nx) nx = t; }); }); if (nx < Infinity) window._offTick = setTimeout(() => { try { reapplyOfferPrices(); if (products && products.length) renderProducts(); if (typeof updateCartUI === 'function') updateCartUI(); } catch (e) {} scheduleOfferTick(); }, Math.min(nx - n + 300, 2147000000)); } catch (e) {} };
     window.offerHasProduct = function(o, id) { return Array.isArray(o.productIds) && o.productIds.map(String).includes(String(id)); };
     // سعر العرض لمنتج جوه عرض شغّال (offer.prices[productId]) هو سعر الوحدة
     window.offerEff = function(id, price, old) {
@@ -1072,7 +1075,7 @@ window.addEventListener("error",e=>{try{const m="⚠️ خطأ في الصفحة
     window.imgFallback = function(el, id) { const p = products.find(x => String(x.id) === String(id)), n = (+el.dataset.n || 0) + 1; el.dataset.n = n; const alt = p && p.images && p.images[n]; if (alt && n < 2) { el.src = alt; return; } el.onerror = null; el.src = p ? artFor(p) : ''; };
 
     function applySettingsToUI() {
-      const s = storeSettings; syncBulk(); reapplyOfferPrices(); try { if (products && products.length) renderProducts(); } catch (e) {}
+      const s = storeSettings; syncBulk(); reapplyOfferPrices(); scheduleOfferTick(); try { if (products && products.length) renderProducts(); } catch (e) {}
       const rates = s.shippingRates || defaultSettings.shippingRates;
 
       document.getElementById('topBanner').textContent = s.topBannerText || defaultSettings.topBannerText;
