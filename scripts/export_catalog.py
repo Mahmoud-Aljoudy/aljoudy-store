@@ -42,20 +42,22 @@ def main():
     try: run()
     except Exception as e: print("export skipped:", e)
 def run():
+    import time
+    started = int(time.time() * 1000)
     force = "--force" in sys.argv
     s = get(f"{BASE}/settings/store")
     ver = str(val(s["fields"]["catalogVer"])) if "catalogVer" in s.get("fields", {}) else ""
     mp = os.path.join(ROOT, "catalog-meta.json")
     old = {}
     if os.path.exists(mp): old = json.load(open(mp))
-    sdict = {k: val(v) for k, v in s.get("fields", {}).items()}
+    sdict = {k: val(v) for k, v in s.get("fields", {}).items() if k != "livePrices"}  # livePrices is read live by the store, not published
     for o in (sdict.get("offers") or []):  # offer images uploaded from admin are base64: save as files, publish URLs
         if isinstance(o, dict) and o.get("image"): o["image"] = externalize(o["image"])
     if not force and ver and old.get("ver") == ver:
         if old.get("settings") == sdict:
             print("unchanged", ver); return
         # only store settings changed: refresh meta without re-reading products (1 read instead of ~550)
-        json.dump({"ver": ver, "count": old.get("count"), "settings": sdict}, open(mp, "w"), ensure_ascii=False)
+        json.dump({"ver": ver, "count": old.get("count"), "settings": sdict, "exportedAt": old.get("exportedAt", 0)}, open(mp, "w"), ensure_ascii=False)
         print("settings-only", ver); return
     docs, tok = [], ""
     while True:
@@ -74,6 +76,6 @@ def run():
     if len(out) < 50:  # sanity: never publish a truncated catalog
         print("refusing: only", len(out), "products"); return
     json.dump(out, open(os.path.join(ROOT, "catalog.json"), "w"), ensure_ascii=False, separators=(",", ":"))
-    json.dump({"ver": ver, "count": len(out), "settings": sdict}, open(mp, "w"), ensure_ascii=False)
+    json.dump({"ver": ver, "count": len(out), "settings": sdict, "exportedAt": started}, open(mp, "w"), ensure_ascii=False)
     print("changed", ver, len(out))
 main()
