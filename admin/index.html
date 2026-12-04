@@ -808,7 +808,8 @@ function calc(p) {
 function badge(p) {
   const c = calc(p); if (c.st === "none") return `<span class="b bg-gray-100 text-gray-600">أدخل سعر الشراء</span>`;
   const t = `${fmt(Math.abs(c.profit))} ج (${Math.abs(c.margin).toFixed(0)}%)`;
-  return { loss: `<span class="b bg-red-100 text-red-700">🔻 بيخسر ${t}</span>`, even: `<span class="b bg-gray-200">⚖️ بدون ربح</span>`, low: `<span class="b bg-amber-100 text-amber-800">⚠️ ربح ضعيف ${t}</span>`, win: `<span class="b bg-green-100 text-green-800">✅ بيكسب ${t}</span>` }[c.st];
+  const eb = p.costEstimated ? ' <span class="b bg-amber-50 text-amber-700">تكلفة تقديرية</span>' : "";
+  return { loss: `<span class="b bg-red-100 text-red-700">🔻 بيخسر ${t}</span>`, even: `<span class="b bg-gray-200">⚖️ بدون ربح</span>`, low: `<span class="b bg-amber-100 text-amber-800">⚠️ ربح ضعيف ${t}</span>`, win: `<span class="b bg-green-100 text-green-800">✅ بيكسب ${t}</span>` }[c.st] + eb;
 }
 function dupSet(skipId, extra) {
   const m = new Map(), add = c => { c = String(c ?? "").trim(); if (c) m.set(c, (m.get(c) || 0) + 1); };
@@ -1137,22 +1138,35 @@ window.setStatus = async (id, val) => {
 
 // ===== التقارير =====
 function renderReports() {
-  const w = items.filter(p => calc(p).st !== "none"), by = s => w.filter(p => calc(p).st === s), loss = by("loss"), low = by("low"), none = items.filter(p => calc(p).st === "none");
-  const sw = w.filter(p => p.stock > 0), cap = sw.reduce((s, p) => s + p.cost * p.stock, 0), val = sw.reduce((s, p) => s + p.price * p.stock, 0), avg = w.length ? w.reduce((s, p) => s + calc(p).margin, 0) / w.length : 0;
+  const sold = orders.filter(o => o.status === "تم التسليم");
+  const byCode = {}; items.forEach(p => { if (p.code) byCode[String(p.code).trim()] = p; });
+  const agg = {}, cats = {};
+  let rev = 0, ship = 0, profit = 0, est = false;
+  sold.forEach(o => {
+    rev += num(o.subtotal); ship += num(o.shipping);
+    (o.items || []).forEach(i => {
+      const p = byCode[String(i.code || "").trim()] || items.find(x => x.name === i.name);
+      const q = num(i.qty, 1), r = num(i.price) * q;
+      const a = agg[i.code || i.name] ||= { p, name: i.name, qty: 0, rev: 0, pr: 0, known: false, est: false };
+      a.qty += q; a.rev += r;
+      const k = p ? `${p.section} › ${p.group}` : "غير مصنّف";
+      const c = cats[k] ||= { qty: 0, rev: 0, pr: 0, has: false };
+      c.qty += q; c.rev += r;
+      if (p && num(p.cost) > 0) {
+        const pr = (num(i.price) - num(p.cost)) * q;
+        a.pr += pr; a.known = true; c.pr += pr; c.has = true; profit += pr;
+        if (p.costEstimated) { a.est = true; est = true; }
+      }
+    });
+  });
   const stat = (t, v, c = "") => `<div class="card text-center"><div class="text-[11px] text-gray-500 font-bold">${t}</div><div class="text-lg font-black ${c}">${v}</div></div>`;
-  const line = (p, x) => `<button onclick="openDetail('${p.id}')" class="w-full flex justify-between gap-2 text-right py-2 border-b last:border-0"><span class="text-xs font-bold truncate">${esc(p.name)}</span><span class="text-[11px] font-bold shrink-0">${x}</span></button>`;
+  const line = (a, x) => `<button ${a.p ? `onclick="openDetail('${a.p.id}')"` : ""} class="w-full flex justify-between gap-2 text-right py-2 border-b last:border-0"><span class="text-xs font-bold truncate">${esc(a.name)}</span><span class="text-[11px] font-bold shrink-0">${x}</span></button>`;
   const sec = (t, a, f, e) => `<div class="card"><div class="font-black text-sm mb-1">${t} <span class="text-gray-400 text-xs">(${a.length})</span></div>${a.length ? a.map(f).join("") : `<div class="text-xs text-gray-400 py-2">${e}</div>`}</div>`;
-  const cats = {}; w.forEach(p => { const c = cats[`${p.section} › ${p.group}`] ||= { n: 0, m: 0, pr: 0, l: 0 }; const k = calc(p); c.n++; c.m += k.margin; c.pr += k.profit * (p.stock || 0); if (k.st === "loss") c.l++; });
-  const disc = items.filter(p => p.discount > 0 && calc(p).st !== "none").sort((a, b) => calc(a).profit - calc(b).profit);
-  $("viewR").innerHTML = `<div class="grid grid-cols-2 gap-2">${stat("عدد الأصناف", items.length)}${stat("بيكسبوا ✅", by("win").length + low.length, "text-green-700")}${stat("بيخسّروا 🔻", loss.length, loss.length ? "text-red-700" : "")}${stat("متوسط الهامش", avg.toFixed(1) + "%")}${stat("رأس المال في المخزون", fmt(cap) + " ج")}${stat("الربح المتوقع", fmt(val - cap) + " ج", val - cap >= 0 ? "text-green-700" : "text-red-700")}</div>
-  ${sec("🔻 أصناف بتخسّرك", loss, p => line(p, `<span class="text-red-700">خسارة ${fmt(-calc(p).profit)} ج/قطعة</span>`), "ممتاز، مفيش خسارة 🎉")}
-  ${sec("⚠️ ربح ضعيف (أقل من 10%)", low, p => line(p, `${fmt(calc(p).profit)} ج • ${calc(p).margin.toFixed(1)}%`), "لا يوجد")}
-  ${sec("🏆 أعلى 5 أصناف ربحاً", [...w].sort((a, b) => calc(b).profit - calc(a).profit).slice(0, 5), p => line(p, `<span class="text-green-700">${fmt(calc(p).profit)} ج • ${calc(p).margin.toFixed(0)}%</span>`), "أدخل أسعار الشراء")}
-  ${sec("🏷️ الخصومات (الربح بعد الخصم)", disc, p => line(p, `خصم ${fmt(p.discount)} ج → ${calc(p).profit < 0 ? '<span class="text-red-700">خسارة ' + fmt(-calc(p).profit) + "</span>" : '<span class="text-green-700">ربح ' + fmt(calc(p).profit) + "</span>"}`), "لا توجد خصومات")}
-  ${sec("❓ بدون سعر شراء", none, p => line(p, "أدخل السعر ›"), "كلها ليها سعر شراء")}
-  <div class="card"><div class="font-black text-sm mb-2">📂 الأقسام</div><table class="w-full text-xs text-center"><tr class="text-gray-500"><th class="text-right">القسم › الفئة</th><th>أصناف</th><th>الهامش</th><th>الربح المتوقع</th></tr>${Object.entries(cats).map(([k, c]) => `<tr class="border-t"><td class="text-right font-bold py-1.5">${esc(k)}${c.l ? " 🔻" : ""}</td><td>${c.n}</td><td>${(c.m / c.n).toFixed(0)}%</td><td>${fmt(c.pr)}</td></tr>`).join("")}</table></div>`;
+  const top = Object.values(agg).sort((a, b) => b.qty - a.qty).slice(0, 10);
+  $("viewR").innerHTML = `<div class="grid grid-cols-2 gap-2">${stat("الطلبات المسلّمة", sold.length)}${stat("مبيعات المنتجات", fmt(rev) + " ج", "text-green-700")}${stat("إجمالي الشحن", fmt(ship) + " ج")}${stat("الربح من المبيعات${est ? " *" : ""}", fmt(profit) + " ج", profit >= 0 ? "text-green-700" : "text-red-700")}</div>
+  ${est ? `<div class="text-[11px] text-gray-500 font-bold">* الربح محسوب بأسعار شراء تقديرية لبعض الأصناف (معلّمة "تقديري" في تبويب المنتجات)</div>` : ""}
+  ${sold.length ? sec("🏆 الأصناف الأكثر مبيعاً", top, a => line(a, `${a.qty} قطعة • ${fmt(a.rev)} ج${a.known ? ` • ربح ${fmt(a.pr)} ج` : ""}${a.est ? " *" : ""}`), "") + `<div class="card"><div class="font-black text-sm mb-2">📂 الأقسام (من المبيعات)</div><table class="w-full text-xs text-center"><tr class="text-gray-500"><th class="text-right">القسم › الفئة</th><th>قطع</th><th>مبيعات</th><th>ربح</th></tr>${Object.entries(cats).sort((a, b) => b[1].rev - a[1].rev).map(([k, c]) => `<tr class="border-t"><td class="text-right font-bold py-1.5">${esc(k)}</td><td>${c.qty}</td><td>${fmt(c.rev)}</td><td>${c.has ? fmt(c.pr) : "—"}</td></tr>`).join("")}</table></div>` : `<div class="card text-center text-gray-400 py-8 font-bold">لا توجد مبيعات بعد — لما طلب يوصل لحالة "تم التسليم" هيظهر هنا</div>`}`;
 }
-
 // ===== النقاط =====
 async function loadCusts() { try { custs = (await getDocs(collection(db, "customers"))).docs.map(d => ({ uid: d.id, ...d.data() })); } catch (e) { console.warn(e); } if (tab === "l") renderPoints(); }
 function renderPoints() {
