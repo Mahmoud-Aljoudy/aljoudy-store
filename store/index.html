@@ -2311,7 +2311,6 @@ window.applyLive = function(raw) { try { const E = window.__liveEdits, D = windo
 
       if (!(await liveCheckCart())) return;
       if (normPhone(phone).length !== 11) { showToast("⚠️ رقم الموبايل إجباري (11 رقم)"); return; }
-      if (method !== 'فودافون كاش' && method !== 'إنستا باي') { showToast("⚠️ لازم تدفع الشحن على الأقل بفودافون كاش عشان تأكد الطلب"); return; }
       if (method === 'إنستا باي' && !ipRefVal) { showToast("⚠️ اكتب رقم عملية التحويل على إنستا باي"); return; }
       const subtotal = cart.reduce((sum, item) => sum + (item.price * item.qty), 0);
       const total = subtotal + shipping - getOfferDiscount() - getExtraDiscount(subtotal) - getPointsDiscount(subtotal);
