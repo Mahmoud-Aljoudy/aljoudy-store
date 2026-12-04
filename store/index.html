@@ -1023,9 +1023,10 @@ window.addEventListener("error",e=>{try{const m="⚠️ خطأ في الصفحة
     // عروض يدوية من الأدمن (storeSettings.offers): list (مجموعة منتجات) و bogo (اشتري X وخد Y مجانًا على منتجات محددة)
     window.escA = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     window.offerLive = function(o) { const n = Date.now(), st = Number(o.startAt) || 0, en = Number(o.endAt) || 0; return !(st && n < st) && !(en && n >= en); };
-    window.activeOffers = function() { return (Array.isArray(storeSettings.offers) ? storeSettings.offers : []).filter(o => o && o.active !== false && offerLive(o)); };
+    window.allOffers = function() { return Array.isArray(window.__liveOffers) ? window.__liveOffers : (Array.isArray(storeSettings.offers) ? storeSettings.offers : []); };
+    window.activeOffers = function() { return allOffers().filter(o => o && o.active !== false && offerLive(o)); };
     // عروض بميعاد: أول ما يوصل وقت البداية أو النهاية نعيد حساب الأسعار والعرض من غير أي تصدير أو قراءة من السيرفر
-    window.scheduleOfferTick = function() { try { clearTimeout(window._offTick); const n = Date.now(); let nx = Infinity; (Array.isArray(storeSettings.offers) ? storeSettings.offers : []).forEach(o => { if (!o || o.active === false) return; [o.startAt, o.endAt].forEach(t => { t = Number(t); if (t > n && t < nx) nx = t; }); }); if (nx < Infinity) window._offTick = setTimeout(() => { try { reapplyOfferPrices(); if (products && products.length) renderProducts(); if (typeof updateCartUI === 'function') updateCartUI(); } catch (e) {} scheduleOfferTick(); }, Math.min(nx - n + 300, 2147000000)); } catch (e) {} };
+    window.scheduleOfferTick = function() { try { clearTimeout(window._offTick); const n = Date.now(); let nx = Infinity; allOffers().forEach(o => { if (!o || o.active === false) return; [o.startAt, o.endAt].forEach(t => { t = Number(t); if (t > n && t < nx) nx = t; }); }); if (nx < Infinity) window._offTick = setTimeout(() => { try { reapplyOfferPrices(); if (products && products.length) renderProducts(); if (typeof updateCartUI === 'function') updateCartUI(); } catch (e) {} scheduleOfferTick(); }, Math.min(nx - n + 300, 2147000000)); } catch (e) {} };
     window.offerHasProduct = function(o, id) { return Array.isArray(o.productIds) && o.productIds.map(String).includes(String(id)); };
     // سعر العرض لمنتج جوه عرض شغّال (offer.prices[productId]) هو سعر الوحدة
     window.offerEff = function(id, price, old) {
@@ -1214,9 +1215,13 @@ window.addEventListener("error",e=>{try{const m="⚠️ خطأ في الصفحة
           try {
             let d = null; const ck = 'alj_lp_v1';
             try { const c = JSON.parse(sessionStorage.getItem(ck) || 'null'); if (c && Date.now() - c.t < 45000) d = c.d; } catch (e) {}
-            if (!d) { const sn = await getDoc(doc(appDb, 'settings', 'store')); d = (sn.exists() && sn.data().livePrices) || {}; try { sessionStorage.setItem(ck, JSON.stringify({ t: Date.now(), d })); } catch (e) {} }
+            let lo = null;
+            try { const c = JSON.parse(sessionStorage.getItem(ck) || 'null'); if (c && Date.now() - c.t < 45000) lo = c.o || null; } catch (e) {}
+            if (!d) { const sn = await getDoc(doc(appDb, 'settings', 'store')); const dd = sn.exists() ? sn.data() : {}; d = dd.livePrices || {}; if (Array.isArray(dd.offers) && Number(dd.offersT) > (window.__exportedAt || 0)) lo = dd.offers; try { sessionStorage.setItem(ck, JSON.stringify({ t: Date.now(), d, o: lo })); } catch (e) { try { sessionStorage.setItem(ck, JSON.stringify({ t: Date.now(), d })); } catch (e2) {} } }
             window.__lp = d;
             let changed = false;
+            /* عروض لحظية: الأدمن بيكتب العروض + offersT في نفس وثيقة settings/store؛ لو أحدث من آخر تصدير نستخدمها فورًا */
+            if (lo) { window.__liveOffers = lo; changed = true; scheduleOfferTick(); try { updateCartUI(); } catch (e) {} }
             (products || []).forEach(p => { const lp = d[p.id]; if (p._bp !== undefined && lp && Number(lp.t) > (window.__exportedAt || 0) && Number(lp.price) > 0 && (p._bp !== Number(lp.price) || p._bo !== (Number(lp.oldPrice) || 0))) { p._bp = Number(lp.price); p._bo = Number(lp.oldPrice) || 0; changed = true; } });
             if (changed) { reapplyOfferPrices(); renderProducts(); }
           } catch (e) { console.warn('live prices skipped', e); }

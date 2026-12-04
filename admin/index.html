@@ -1180,7 +1180,7 @@ window.offImage = inp => {
 };
 async function persistOffers(next) {
   if (JSON.stringify(next).length > 700000) { toast("⚠️ الصور كبيرة، قلّل عدد أو حجم صور العروض", true); return false; }
-  try { await setDoc(doc(db, "settings", "store"), { offers: next }, { merge: true }); S = { ...S, offers: next }; bumpVer(); toast("✓ تم الحفظ، هيظهر في المتجر خلال دقايق"); return true; } catch (e) { fail(e); return false; }
+  try { const v = Date.now(); await setDoc(doc(db, "settings", "store"), { offers: next, offersT: v, catalogVer: v }, { merge: true }); S = { ...S, offers: next, offersT: v, catalogVer: v }; try { writeCache(); } catch (e) {} toast("✓ تم الحفظ وبيظهر في المتجر فورًا"); return true; } catch (e) { fail(e); return false; }
 }
 window.saveOffer = async () => {
   const d = O.d; if (!String(d.title || "").trim()) return toast("اكتب اسم العرض", true);
