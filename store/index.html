@@ -1024,12 +1024,14 @@ window.addEventListener("error",e=>{try{const m="⚠️ خطأ في الصفحة
     window.escA = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     window.activeOffers = function() { return (Array.isArray(storeSettings.offers) ? storeSettings.offers : []).filter(o => o && o.active !== false); };
     window.offerHasProduct = function(o, id) { return Array.isArray(o.productIds) && o.productIds.map(String).includes(String(id)); };
-    // سعر العرض لمنتج جوه عرض شغّال (offer.prices[productId])؛ بيتطبق بس لو أقل من السعر العادي، والسعر القديم بيتشطب
+    // سعر العرض لمنتج جوه عرض شغّال (offer.prices[productId]) هو سعر الوحدة
     window.offerEff = function(id, price, old) {
       let best = null;
       activeOffers().forEach(o => { const v = o.prices && o.prices[String(id)], n = Number(v); if (v !== undefined && v !== '' && n > 0 && offerHasProduct(o, id) && (best === null || n < best)) best = n; });
       price = Number(price) || 0;
-      return (best !== null && best < price) ? { price: best, oldPrice: Math.max(Number(old) || 0, price) } : { price, oldPrice: Number(old) || 0 };
+      if (best === null) return { price, oldPrice: Number(old) || 0 };
+      // سعر العرض بيتستخدم كسعر الوحدة حتى لو أعلى من العادي (عروض اشتري X وخد Y مجانًا)؛ الشطب بس لو أقل
+      return best < price ? { price: best, oldPrice: Math.max(Number(old) || 0, price) } : { price: best, oldPrice: (Number(old) || 0) > best ? Number(old) : 0 };
     };
     window.reapplyOfferPrices = function() { try { (products || []).forEach(p => { if (p._bp === undefined) return; const e = offerEff(p.id, p._bp, p._bo); p.price = e.price; p.oldPrice = e.oldPrice; }); } catch (e) {} };
     window.getOfferBreakdown = function() {
