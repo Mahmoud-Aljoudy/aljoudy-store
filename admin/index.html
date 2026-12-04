@@ -705,7 +705,13 @@ function norm0(p) {
 const norm = p => withImages(norm0(p));
 const byId = id => items.find(p => p.id === String(id));
 const bumpVer = () => { const v = Date.now(); return setDoc(doc(db, "settings", "store"), { catalogVer: v }, { merge: true }).then(() => { S.catalogVer = v; try { writeCache(); } catch (e) {} }).catch(e => console.warn("catalogVer", e)); };
-async function sync(p) { if (p.demo) return; const { cost, ...pub } = p; await setDoc(doc(db, "products", p.id), pub, { merge: true }); await setDoc(doc(db, "product_costs", p.id), { cost }, { merge: true }); bumpVer(); }
+async function sync(p) {
+  if (p.demo) return; const { cost, ...pub } = p;
+  await setDoc(doc(db, "products", p.id), pub, { merge: true }); await setDoc(doc(db, "product_costs", p.id), { cost }, { merge: true });
+  /* أسعار لحظية: نكتب آخر سعر للمنتج + نرفع catalogVer في كتابة واحدة على settings/store، والمتجر بيقراها فورًا (من غير ما يستنى التصدير) */
+  const v = Date.now();
+  try { await setDoc(doc(db, "settings", "store"), { catalogVer: v, livePrices: { [p.id]: { price: num(pub.price), oldPrice: num(pub.oldPrice), t: v } } }, { merge: true }); S.catalogVer = v; S.livePrices = { ...(S.livePrices || {}), [p.id]: { price: num(pub.price), oldPrice: num(pub.oldPrice), t: v } }; try { writeCache(); } catch (e) {} } catch (e) { console.warn("livePrices", e); bumpVer(); }
+}
 async function syncMany(list) {
   for (let i = 0; i < list.length; i += 200) {
     const b = writeBatch(db);
