@@ -706,12 +706,28 @@ function norm0(p) {
 const norm = p => withImages(norm0(p));
 const byId = id => items.find(p => p.id === String(id));
 const bumpVer = () => { const v = Date.now(); return setDoc(doc(db, "settings", "store"), { catalogVer: v }, { merge: true }).then(() => { S.catalogVer = v; try { writeCache(); } catch (e) {} }).catch(e => console.warn("catalogVer", e)); };
+/* تعديلات لحظية: كل تعديل/إضافة/حذف منتج بيتكتب كمان جوه settings/store (liveEdits/liveDel) والمتجر بيطبّقه فورًا من نفس القراءة الواحدة، لحد ما التصدير ياخده. بنشيل الأقدم من 6 ساعات ونحافظ على الحجم تحت 500KB */
+const LIVE_F = ["badge", "category", "code", "colors", "description", "discount", "group", "icon", "image", "images", "name", "oldPrice", "price", "section", "sizes", "stock", "sub", "visible"];
+const pickLive = pub => { const o = {}; LIVE_F.forEach(k => { if (pub[k] !== undefined) o[k] = pub[k]; }); const big = x => typeof x === "string" && x.startsWith("data:") && x.length > 60000; if (big(o.image)) delete o.image; if (Array.isArray(o.images)) o.images = o.images.filter(x => !big(x)); return o; };
+async function liveWrite(edits, dels) {
+  try {
+    const v = Date.now(), cut = v - 6 * 3600000, cur = (await getDoc(doc(db, "settings", "store"))).data() || {};
+    const E = {}, D = {};
+    Object.entries(cur.liveEdits || {}).forEach(([k, x]) => { if (x && Number(x.t) > cut) E[k] = x; });
+    Object.entries(cur.liveDel || {}).forEach(([k, x]) => { if (Number(x) > cut) D[k] = Number(x); });
+    Object.entries(edits || {}).forEach(([k, x]) => { E[k] = { ...x, t: v }; delete D[k]; });
+    (dels || []).forEach(k => { D[k] = v; delete E[k]; });
+    let guard = 0; while (JSON.stringify(E).length > 500000 && guard++ < 200) { const k = Object.keys(E).find(k => E[k].image || E[k].images); if (!k) break; delete E[k].image; delete E[k].images; }
+    await updateDoc(doc(db, "settings", "store"), { liveEdits: E, liveDel: D, catalogVer: v }); S.catalogVer = v;
+  } catch (e) { console.warn("liveWrite", e); }
+}
 async function sync(p) {
   if (p.demo) return; const { cost, ...pub } = p;
   await setDoc(doc(db, "products", p.id), pub, { merge: true }); await setDoc(doc(db, "product_costs", p.id), { cost }, { merge: true });
   /* أسعار لحظية: نكتب آخر سعر للمنتج + نرفع catalogVer في كتابة واحدة على settings/store، والمتجر بيقراها فورًا (من غير ما يستنى التصدير) */
   const v = Date.now();
   try { await setDoc(doc(db, "settings", "store"), { catalogVer: v, livePrices: { [p.id]: { price: num(pub.price), oldPrice: num(pub.oldPrice), t: v } } }, { merge: true }); S.catalogVer = v; S.livePrices = { ...(S.livePrices || {}), [p.id]: { price: num(pub.price), oldPrice: num(pub.oldPrice), t: v } }; try { writeCache(); } catch (e) {} } catch (e) { console.warn("livePrices", e); bumpVer(); }
+  await liveWrite({ [p.id]: pickLive(pub) }, []);
 }
 async function syncMany(list) {
   for (let i = 0; i < list.length; i += 200) {
@@ -720,6 +736,7 @@ async function syncMany(list) {
     await b.commit();
   }
   await bumpVer();
+  { const ch = list.filter(p => !p.demo); if (ch.length && ch.length <= 40) { const e = {}; ch.forEach(p => { const { cost, ...pub } = p; e[p.id] = pickLive(pub); }); await liveWrite(e, []); } }
 }
 window.importCatalog = async () => {
   const have = new Set(items.map(p => p.id)), codes = new Set(items.map(p => p.code).filter(Boolean));
@@ -735,7 +752,7 @@ window.deleteSelected = async () => {
   if (!confirm(`حذف ${ids.length} صنف نهائياً؟`)) return;
   try {
     for (let i = 0; i < ids.length; i += 200) { const b = writeBatch(db); ids.slice(i, i + 200).forEach(id => { if (!byId(id).demo) { b.delete(doc(db, "products", id)); b.delete(doc(db, "product_costs", id)); } }); await b.commit(); }
-    bumpVer();
+    bumpVer(); await liveWrite({}, ids.filter(id => !byId(id).demo));
     items = items.filter(p => !selected.has(p.id)); selected.clear(); renderList(); toast(`✓ تم حذف ${ids.length} صنف`);
   } catch (e) { fail(e, "تعذر الحذف"); }
 };
@@ -841,7 +858,7 @@ window.toggleSel = id => { selected.has(id) ? selected.delete(id) : selected.add
 window.toggleSelectAll = c => { selected.clear(); if (c) visibleItems().forEach(p => selected.add(p.id)); items.forEach(p => $("img_" + p.id)?.classList.toggle("is-selected", selected.has(p.id))); syncSelAll(); };
 function syncSelAll() { const v = visibleItems(); $("selectAllCheckbox").checked = v.length > 0 && v.every(p => selected.has(p.id)); $("bulkSaveBtn").textContent = selected.size ? `حفظ (${selected.size})` : "حفظ"; }
 window.dupProduct = async id => { const p = byId(id), c = { ...p, id: "p_" + Date.now(), code: "" }; try { await sync(c); } catch (e) { return fail(e); } items.splice(items.indexOf(p) + 1, 0, c); renderList(); toast("تم النسخ — أدخل كوداً جديداً ثم احفظ"); };
-async function removeProduct(id) { const p = byId(id); if (!p) return; if (!p.demo) { try { await deleteDoc(doc(db, "products", id)); await deleteDoc(doc(db, "product_costs", id)); bumpVer(); } catch (e) { fail(e, "تعذر الحذف"); return false; } } items = items.filter(x => x.id !== id); selected.delete(id); return true; }
+async function removeProduct(id) { const p = byId(id); if (!p) return; if (!p.demo) { try { await deleteDoc(doc(db, "products", id)); await deleteDoc(doc(db, "product_costs", id)); bumpVer(); await liveWrite({}, [id]); } catch (e) { fail(e, "تعذر الحذف"); return false; } } items = items.filter(x => x.id !== id); selected.delete(id); return true; }
 window.delProduct = async id => { if (!confirm("حذف الصنف نهائياً؟")) return; if (await removeProduct(id)) { renderList(); toast("تم الحذف"); } };
 window.toggleDemo = () => { if (items.some(p => p.demo)) { if (!confirm("حذف المنتجات التجريبية؟")) return; items = items.filter(p => !p.demo); } else items = [...items, ...demoItems().map(norm)]; renderList(); };
 window.exportCSV = () => {

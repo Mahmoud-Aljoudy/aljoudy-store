@@ -1023,6 +1023,7 @@ window.addEventListener("error",e=>{try{const m="⚠️ خطأ في الصفحة
     // عروض يدوية من الأدمن (storeSettings.offers): list (مجموعة منتجات) و bogo (اشتري X وخد Y مجانًا على منتجات محددة)
     window.escA = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     window.offerLive = function(o) { const n = Date.now(), st = Number(o.startAt) || 0, en = Number(o.endAt) || 0; return !(st && n < st) && !(en && n >= en); };
+window.applyLive = function(raw) { try { const E = window.__liveEdits, D = window.__liveDel; if (!E && !D) return raw; const ex = window.__exportedAt || 0; let out = raw; if (D) { const del = new Set(Object.keys(D).filter(k => Number(D[k]) > ex)); if (del.size) out = out.filter(p => !del.has(String(p.id))); } if (E) { const idx = new Map(out.map((p, i) => [String(p.id), i])); out = out.slice(); Object.keys(E).forEach(id => { const e = E[id]; if (!e || !(Number(e.t) > ex)) return; const { t, ...f } = e; if (idx.has(id)) out[idx.get(id)] = { ...out[idx.get(id)], ...f }; else { idx.set(id, out.length); out.push({ id, ...f }); } }); } return out; } catch (e) { return raw; } };
     window.allOffers = function() { return Array.isArray(window.__liveOffers) ? window.__liveOffers : (Array.isArray(storeSettings.offers) ? storeSettings.offers : []); };
     window.activeOffers = function() { return allOffers().filter(o => o && o.active !== false && offerLive(o)); };
     // عروض بميعاد: أول ما يوصل وقت البداية أو النهاية نعيد حساب الأسعار والعرض من غير أي تصدير أو قراءة من السيرفر
@@ -1216,11 +1217,12 @@ window.addEventListener("error",e=>{try{const m="⚠️ خطأ في الصفحة
             let d = null; const ck = 'alj_lp_v1';
             try { const c = JSON.parse(sessionStorage.getItem(ck) || 'null'); if (c && Date.now() - c.t < 45000) d = c.d; } catch (e) {}
             let lo = null;
-            try { const c = JSON.parse(sessionStorage.getItem(ck) || 'null'); if (c && Date.now() - c.t < 45000) lo = c.o || null; } catch (e) {}
-            if (!d) { const sn = await getDoc(doc(appDb, 'settings', 'store')); const dd = sn.exists() ? sn.data() : {}; d = dd.livePrices || {}; if (Array.isArray(dd.offers) && Number(dd.offersT) > (window.__exportedAt || 0)) lo = dd.offers; try { sessionStorage.setItem(ck, JSON.stringify({ t: Date.now(), d, o: lo })); } catch (e) { try { sessionStorage.setItem(ck, JSON.stringify({ t: Date.now(), d })); } catch (e2) {} } }
+            try { const c = JSON.parse(sessionStorage.getItem(ck) || 'null'); if (c && Date.now() - c.t < 45000) { lo = c.o || null; window.__liveEdits = c.e || null; window.__liveDel = c.x || null; } } catch (e) {}
+            if (!d) { const sn = await getDoc(doc(appDb, 'settings', 'store')); const dd = sn.exists() ? sn.data() : {}; d = dd.livePrices || {}; if (Array.isArray(dd.offers) && Number(dd.offersT) > (window.__exportedAt || 0)) lo = dd.offers; window.__liveEdits = dd.liveEdits || null; window.__liveDel = dd.liveDel || null; try { sessionStorage.setItem(ck, JSON.stringify({ t: Date.now(), d, o: lo, e: window.__liveEdits, x: window.__liveDel })); } catch (e) { try { sessionStorage.setItem(ck, JSON.stringify({ t: Date.now(), d })); } catch (e2) {} } }
             window.__lp = d;
             let changed = false;
             /* عروض لحظية: الأدمن بيكتب العروض + offersT في نفس وثيقة settings/store؛ لو أحدث من آخر تصدير نستخدمها فورًا */
+            if (window.__rawCat && (window.__liveEdits || window.__liveDel)) { products = prep(applyLive(window.__rawCat)); changed = true; }
             if (lo) { window.__liveOffers = lo; changed = true; scheduleOfferTick(); try { updateCartUI(); } catch (e) {} }
             (products || []).forEach(p => { const lp = d[p.id]; if (p._bp !== undefined && lp && Number(lp.t) > (window.__exportedAt || 0) && Number(lp.price) > 0 && (p._bp !== Number(lp.price) || p._bo !== (Number(lp.oldPrice) || 0))) { p._bp = Number(lp.price); p._bo = Number(lp.oldPrice) || 0; changed = true; } });
             if (changed) { reapplyOfferPrices(); renderProducts(); }
@@ -1244,7 +1246,7 @@ window.addEventListener("error",e=>{try{const m="⚠️ خطأ في الصفحة
               if (Array.isArray(arr) && arr.length) { raw = arr; idbSet(SK, { ver: meta.ver, data: arr }); }
             }
             if (raw) {
-              products = prep(raw);
+              window.__rawCat = raw; products = prep(applyLive(raw));
               window.__staticCatalog = true;
               requestAnimationFrame(() => renderProducts());
               openFromHash();
