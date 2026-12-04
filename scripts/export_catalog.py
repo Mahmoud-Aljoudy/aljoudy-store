@@ -6,7 +6,7 @@ import json, os, sys, base64, hashlib, io, urllib.request, urllib.parse
 BASE = "https://firestore.googleapis.com/v1/projects/aljoudy-58c8d/databases/(default)/documents"
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "store")
 FIELDS = ["badge","category","code","colors","description","discount","group","icon","id","image","images",
-          "name","oldPrice","price","section","sizes","stock","sub","visible"]  # public fields only
+          "name","oldPrice","price","section","sizes","stock","sub","variants","visible"]  # public fields only
 def get(url):
     import time
     for i in range(12):

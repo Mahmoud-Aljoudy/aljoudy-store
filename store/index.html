@@ -1295,12 +1295,21 @@ window.applyLive = function(raw) { try { const E = window.__liveEdits, D = windo
     const offPct = p => (Number(p.oldPrice) > Number(p.price) && Number(p.price) > 0) ? Math.round((1 - Number(p.price) / Number(p.oldPrice)) * 100) : 0;
     const colorsOf = p => Array.isArray(p.colors) ? p.colors.filter(Boolean) : [];
     const sizesOf = p => Array.isArray(p.sizes) ? p.sizes.filter(Boolean) : [];
+    /* كميات لكل لون/مقاس: لو المنتج ليه variants بنطبقها، ولو مفيش الكمية مفتوحة */
+    const vTracked = p => !!p && Array.isArray(p.variants) && p.variants.length > 0;
+    const vNum = x => Math.max(0, Number(x && x.qty) || 0);
+    const vQty = (p, c, s) => { if (!vTracked(p)) return Infinity; const v = p.variants.find(x => (x.color || '') === (c || '') && (x.size || '') === (s || '')); return v ? vNum(v) : 0; };
+    const optQty = (p, k, val) => !vTracked(p) ? Infinity : p.variants.reduce((a, x) => ((k === 'c' ? (x.color || '') : (x.size || '')) === val) ? a + vNum(x) : a, 0);
+    const prodQty = p => !vTracked(p) ? Infinity : p.variants.reduce((a, x) => a + vNum(x), 0);
+    const cartQtyOf = (id, c, s) => cart.filter(i => String(i.id) === String(id) && (i.color || '') === (c || '') && (i.size || '') === (s || '')).reduce((a, i) => a + i.qty, 0);
+    const firstAvail = (p, k, arr) => arr.find(v => optQty(p, k, v) > 0) || arr[0];
 
     function productCard(p, extra = '') {
       const colors = colorsOf(p), sizes = sizesOf(p), off = offPct(p);
-      if (colors.length && !selectedColors[p.id]) selectedColors[p.id] = colors[0];
-      if (sizes.length && !selectedSizes[p.id]) selectedSizes[p.id] = sizes[0];
-      const sel = (arr, map, lbl) => `<div class="min-w-0"><label class="text-[10px] text-gray-500 block mb-0.5">${lbl}</label><select onchange="${map}['${p.id}']=this.value" class="w-full text-[11px] border border-gray-200 rounded-lg px-1.5 py-1 bg-gray-50 font-semibold text-gray-700">${arr.map(c => `<option value="${esc(c)}" ${(map === 'selectedColors' ? selectedColors : selectedSizes)[p.id] === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></div>`;
+      if (colors.length && !selectedColors[p.id]) selectedColors[p.id] = firstAvail(p, 'c', colors);
+      if (sizes.length && !selectedSizes[p.id]) selectedSizes[p.id] = firstAvail(p, 's', sizes);
+      const soldOut = prodQty(p) <= 0;
+      const sel = (arr, map, lbl) => `<div class="min-w-0"><label class="text-[10px] text-gray-500 block mb-0.5">${lbl}</label><select onchange="${map}['${p.id}']=this.value" class="w-full text-[11px] border border-gray-200 rounded-lg px-1.5 py-1 bg-gray-50 font-semibold text-gray-700">${arr.map(c => { const na = optQty(p, map === 'selectedColors' ? 'c' : 's', c) <= 0; return `<option value="${esc(c)}" ${na ? 'disabled' : ''} ${(map === 'selectedColors' ? selectedColors : selectedSizes)[p.id] === c ? 'selected' : ''}>${esc(c)}${na ? ' (غير متاح)' : ''}</option>`; }).join('')}</select></div>`;
       return `
         <div data-pid="${p.id}" class="bg-white rounded-2xl border border-gray-200 overflow-hidden shadow-xs hover:shadow-lg transition flex flex-col ${extra}">
           <div class="relative aspect-square bg-gray-100 overflow-hidden group cursor-pointer" onclick="openProductDetail('${p.id}')">
@@ -1323,7 +1332,7 @@ window.applyLive = function(raw) { try { const E = window.__liveEdits, D = windo
                 <span class="text-sm sm:text-lg font-black text-gray-900">${Number(p.price).toLocaleString()} ج.م</span>
                 ${Number(p.oldPrice) > Number(p.price) ? `<span class="text-[11px] text-gray-400 line-through">${Number(p.oldPrice).toLocaleString()}</span>` : ''}
               </div>
-              <button onclick="addToCart('${p.id}')" class="w-full bg-gray-900 hover:bg-amber-600 text-white font-bold py-2 rounded-xl text-xs sm:text-sm transition">أضف للسلة 🛒</button>
+              ${soldOut ? `<button disabled class="w-full bg-gray-300 text-gray-500 font-bold py-2 rounded-xl text-xs sm:text-sm cursor-not-allowed">غير متاح حالياً</button>` : `<button onclick="addToCart('${p.id}')" class="w-full bg-gray-900 hover:bg-amber-600 text-white font-bold py-2 rounded-xl text-xs sm:text-sm transition">أضف للسلة 🛒</button>`}
             </div>
           </div>
         </div>`;
@@ -1488,6 +1497,8 @@ window.applyLive = function(raw) { try { const E = window.__liveEdits, D = windo
       const color = colors.length ? (selectedColors[product.id] || colors[0]) : '';
       const size = sizes.length ? (selectedSizes[product.id] || sizes[0]) : '';
       const existing = cart.find(item => String(item.id) === String(product.id) && (item.color || '') === color && (item.size || '') === size);
+      { const avail = vQty(product, color, size), inCart = cartQtyOf(product.id, color, size), o2 = [color, size].filter(Boolean).join(' / ');
+        if (inCart + 1 > avail) { showToast(avail <= 0 ? `"${product.name}"${o2 ? ` (${o2})` : ''} غير متاح حالياً` : `المتاح من "${product.name}"${o2 ? ` (${o2})` : ''} ${avail} فقط`); return; } }
 
       if (existing) {
         existing.qty += 1;
@@ -1503,6 +1514,7 @@ window.applyLive = function(raw) { try { const E = window.__liveEdits, D = windo
     };
 
     window.changeQty = function(index, delta) {
+      if (delta > 0) { const it = cart[index], pr = products.find(x => String(x.id) === String(it.id)), avail = vQty(pr, it.color, it.size); if (it.qty + delta > avail) { showToast(`المتاح من "${it.name}" ${avail} فقط`); return; } }
       cart[index].qty += delta;
       if (cart[index].qty <= 0) cart.splice(index, 1);
       saveCartToStorage();
@@ -2331,6 +2343,7 @@ window.applyLive = function(raw) { try { const E = window.__liveEdits, D = windo
             : `فودافون كاش (${vfPaidAmount.toLocaleString()} ج.م)`)
         : (method === 'إنستا باي' ? `إنستا باي (${total.toLocaleString()} ج.م) — مرجع: ${ipRefVal}` : `نقداً عند الاستلام (${total.toLocaleString()} ج.م)`);
 
+      for (const it of cart) { const pr = products.find(x => String(x.id) === String(it.id)); if (pr && vTracked(pr)) { const avail = vQty(pr, it.color, it.size); if (it.qty > avail) { showToast(avail <= 0 ? `"${it.name}" ${[it.color, it.size].filter(Boolean).join(' / ')} خلص ومبقاش متاح، شيله من السلة` : `المتاح من "${it.name}" ${[it.color, it.size].filter(Boolean).join(' / ')} ${avail} فقط، عدّل الكمية`); return; } } }
       const orderItems = cart.map(item => ({
         id: item.id,
         code: item.code || "",
@@ -2498,8 +2511,8 @@ window.applyLive = function(raw) { try { const E = window.__liveEdits, D = windo
       const p = products.find(item => String(item.id) === String(productId));
       if (!p) return;
       const colors = colorsOf(p), sizes = sizesOf(p);
-      const currentColor = selectedColors[p.id] || colors[0];
-      const currentSize = selectedSizes[p.id] || sizes[0];
+      const currentColor = selectedColors[p.id] || firstAvail(p, 'c', colors);
+      const currentSize = selectedSizes[p.id] || firstAvail(p, 's', sizes);
       document.getElementById('detailProdPath').textContent = [p.section, p.group, p.sub].filter(Boolean).join(' › ');
 
       document.getElementById('detailProdTitle').textContent = p.name || "";
@@ -2546,15 +2559,17 @@ window.applyLive = function(raw) { try { const E = window.__liveEdits, D = windo
       document.getElementById('detailProdDesc').textContent = p.description || "لا يوجد وصف إضافي لهذا المنتج حالياً.";
 
       const colorSel = document.getElementById('detailProdColor');
-      colorSel.innerHTML = colors.map(c => `<option value="${esc(c)}" ${c === currentColor ? 'selected' : ''}>${esc(c)}</option>`).join('');
+      colorSel.innerHTML = colors.map(c => { const na = optQty(p, 'c', c) <= 0; return `<option value="${esc(c)}" ${na ? 'disabled' : ''} ${c === currentColor ? 'selected' : ''}>${esc(c)}${na ? ' (غير متاح)' : ''}</option>`; }).join('');
       colorSel.onchange = function() { selectedColors[p.id] = this.value; };
       const sizeSel = document.getElementById('detailProdSize');
-      sizeSel.innerHTML = sizes.map(c => `<option value="${esc(c)}" ${c === currentSize ? 'selected' : ''}>${esc(c)}</option>`).join('');
+      sizeSel.innerHTML = sizes.map(c => { const na = optQty(p, 's', c) <= 0; return `<option value="${esc(c)}" ${na ? 'disabled' : ''} ${c === currentSize ? 'selected' : ''}>${esc(c)}${na ? ' (غير متاح)' : ''}</option>`; }).join('');
       sizeSel.onchange = function() { selectedSizes[p.id] = this.value; };
       document.getElementById('detailColorWrap').classList.toggle('hidden', !colors.length);
       document.getElementById('detailSizeWrap').classList.toggle('hidden', !sizes.length);
 
       const addBtn = document.getElementById('detailAddToCartBtn');
+      if (!addBtn.dataset.t) addBtn.dataset.t = addBtn.innerHTML;
+      { const out = prodQty(p) <= 0; addBtn.innerHTML = out ? 'غير متاح حالياً' : addBtn.dataset.t; addBtn.disabled = out; addBtn.classList.toggle('opacity-50', out); addBtn.classList.toggle('cursor-not-allowed', out); }
       addBtn.onclick = function() {
         if (colors.length) selectedColors[p.id] = colorSel.value;
         if (sizes.length) selectedSizes[p.id] = sizeSel.value;

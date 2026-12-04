@@ -590,6 +590,11 @@ body{font-family:'Cairo',Tahoma,Arial,sans-serif;background:#f8f9fa;color:#1a1a1
     <div id="dProfit"></div>
     <div><label class="font-bold">المواصفات والوصف</label><textarea id="d_desc" rows="4" class="fld"></textarea></div>
     <div class="grid grid-cols-2 gap-2"><div><label class="font-bold">الألوان (افصل بفاصلة)</label><input id="d_colors" class="fld" /></div><div><label class="font-bold">المقاسات (افصل بفاصلة)</label><input id="d_sizes" class="fld" placeholder="S، M، L — أو 40، 41، 42" /></div></div>
+    <div class="rounded-2xl border bg-white p-3 space-y-2">
+      <label class="flex items-center gap-2 font-black"><input id="d_track" type="checkbox" onchange="dVarRender()" class="w-4 h-4" /> 📦 حدد الكمية المتاحة لكل لون ومقاس</label>
+      <div class="text-[11px] text-gray-500">لو مش مفعّلة: الكمية مفتوحة والمتجر يبيع عادي. لو مفعّلة: اكتب الكمية في كل خانة، واللي كميته 0 بيظهر "غير متاح" في المتجر ومينفعش يتطلب. الكمية بتنقص لوحدها لما تحوّل الطلب لـ "قيد التجهيز" وبترجع لو لغيته.</div>
+      <div id="dVarGrid" class="overflow-x-auto"></div>
+    </div>
     <div><label class="font-bold">شارة</label><input id="d_badge" class="fld" placeholder="مثال: الأكثر مبيعاً 🔥" /></div>
     <label class="flex items-center gap-2 font-bold"><input id="d_visible" type="checkbox" class="w-4 h-4" /> ظاهر في المتجر</label>
     <button id="dDelete" onclick="deleteFromDetail()" class="w-full bg-red-50 text-red-700 font-black py-2.5 rounded-xl">🗑 حذف الصنف</button>
@@ -710,7 +715,7 @@ const norm = p => withImages(norm0(p));
 const byId = id => items.find(p => p.id === String(id));
 const bumpVer = () => { const v = Date.now(); return setDoc(doc(db, "settings", "store"), { catalogVer: v }, { merge: true }).then(() => { S.catalogVer = v; try { writeCache(); } catch (e) {} }).catch(e => console.warn("catalogVer", e)); };
 /* تعديلات لحظية: كل تعديل/إضافة/حذف منتج بيتكتب كمان جوه settings/store (liveEdits/liveDel) والمتجر بيطبّقه فورًا من نفس القراءة الواحدة، لحد ما التصدير ياخده. بنشيل الأقدم من 6 ساعات ونحافظ على الحجم تحت 500KB */
-const LIVE_F = ["badge", "category", "code", "colors", "description", "discount", "group", "icon", "image", "images", "name", "oldPrice", "price", "section", "sizes", "stock", "sub", "visible"];
+const LIVE_F = ["badge", "category", "code", "colors", "description", "discount", "group", "icon", "image", "images", "name", "oldPrice", "price", "section", "sizes", "stock", "sub", "variants", "visible"];
 const pickLive = pub => { const o = {}; LIVE_F.forEach(k => { if (pub[k] !== undefined) o[k] = pub[k]; }); const big = x => typeof x === "string" && x.startsWith("data:") && x.length > 60000; if (big(o.image)) delete o.image; if (Array.isArray(o.images)) o.images = o.images.filter(x => !big(x)); return o; };
 async function liveWrite(edits, dels) {
   try {
@@ -808,7 +813,7 @@ function validateRows(showT) {
 }
 
 // ===== قائمة المنتجات =====
-const sumTxt = p => `${esc(p.section)} › ${esc(p.group)} › ${esc(p.sub)} • البيع: ${fmt(p.price)} ج • الخصم: ${fmt(p.discount)} ج${p.stock ? " • مخزون: " + p.stock : ""}`;
+const sumTxt = p => `${esc(p.section)} › ${esc(p.group)} › ${esc(p.sub)} • البيع: ${fmt(p.price)} ج • الخصم: ${fmt(p.discount)} ج${Array.isArray(p.variants) && p.variants.length ? " • المتاح: " + p.variants.reduce((a, v) => a + num(v.qty), 0) : ""}`;
 const fb = (p, k, l, v) => `<div><div class="text-[10px] text-gray-500 font-bold text-center">${l}</div><input id="${k}_${p.id}" type="${k === "code" ? "text" : "number"}" value="${esc(v)}" oninput="rowInput('${p.id}')" class="${k === "code" ? "code-input-field w-full" : "mini"}" /></div>`;
 function card(p) {
   return `<div class="border border-gray-200 rounded-2xl p-3 space-y-3 ${p.visible ? "" : "opacity-60"}">
@@ -889,7 +894,23 @@ window.openDetail = id => {
   $("dTitle").textContent = id ? p.name : "إضافة صنف جديد";
   Object.entries({ d_name: p.name, d_code: p.code, d_stock: p.stock, d_cost: p.cost, d_price: p.price, d_disc: p.discount, d_desc: p.description, d_colors: p.colors.join("، "), d_badge: p.badge, d_img: "" }).forEach(([k, v]) => $(k).value = v ?? "");
   dImgs = (Array.isArray(p.images) && p.images.length ? p.images : (p.image ? [p.image] : [])).slice(); dRenderImgs(); $("dImgMsg").textContent = "";
+  dVarCur = {}; (Array.isArray(p.variants) ? p.variants : []).forEach(v => { dVarCur[(v.color || "") + "|" + (v.size || "")] = num(v.qty); });
+  $("d_track").checked = Array.isArray(p.variants) && p.variants.length > 0; $("d_colors").oninput = $("d_sizes").oninput = () => { dVarCollect(); dVarRender(); }; dVarRender();
   $("d_visible").checked = p.visible; $("dDelete").classList.toggle("hidden", !id); $("detail").classList.remove("hidden"); document.body.style.overflow = "hidden"; $("detail").scrollTop = 0; dUpdate();
+};
+let dVarCur = {};
+const dList = id => $(id).value.split(/[,،]/).map(x => x.trim()).filter(Boolean);
+function dVarCombos() { const cs = dList("d_colors"), ss = dList("d_sizes"); const C = cs.length ? cs : [""], S2 = ss.length ? ss : [""]; const out = []; C.forEach(c => S2.forEach(z => out.push([c, z]))); return out; }
+function dVarCollect() { document.querySelectorAll("#dVarGrid input[data-c]").forEach(i => { dVarCur[i.dataset.c + "|" + i.dataset.s] = num(i.value); }); }
+window.dVarSum = () => { dVarCollect(); const t = dVarCombos().reduce((a, [c, z]) => a + (dVarCur[c + "|" + z] || 0), 0); const el = $("dVarTotal"); if (el) el.textContent = t; if ($("d_track").checked) { $("d_stock").value = t; dUpdate(); } };
+window.dVarRender = () => {
+  const on = $("d_track").checked, g = $("dVarGrid"); $("d_stock").readOnly = on;
+  if (!on) { g.innerHTML = ""; return; }
+  const cs = dList("d_colors"), ss = dList("d_sizes");
+  const cell = (c, z) => `<input type="number" min="0" data-c="${esc(c)}" data-s="${esc(z)}" value="${dVarCur[c + "|" + z] ?? 0}" oninput="dVarSum()" class="fld" style="width:64px;text-align:center" />`;
+  let h = '<table class="text-xs w-full"><tr><th></th>' + (ss.length ? ss.map(z => `<th class="p-1">${esc(z)}</th>`).join("") : '<th class="p-1">الكمية</th>') + "</tr>";
+  (cs.length ? cs : [""]).forEach(c => { h += `<tr><td class="p-1 font-bold whitespace-nowrap">${c ? esc(c) : "—"}</td>` + (ss.length ? ss : [""]).map(z => `<td class="p-1">${cell(c, z)}</td>`).join("") + "</tr>"; });
+  g.innerHTML = h + '</table><div class="font-black pt-1">الإجمالي: <span id="dVarTotal">0</span></div>'; dVarSum();
 };
 let dImgs = [];
 const MAX_IMGS = 6;
@@ -1018,7 +1039,9 @@ window.saveDetail = async () => {
   const code = $("d_code").value.trim(); if (code && dupSet(editingId || "", code).has(code)) return toast(`خطأ: الكود (${code}) مكرر`, true);
   const price = num($("d_price").value), discount = num($("d_disc").value);
   const sec = $("d_sec").value, grp = $("d_group").value, sub = $("d_sub").value;
-  const data = { name, section: sec, group: grp, sub, category: sub, icon: window.ALJ.iconOf(sec, grp, sub), sizes: $("d_sizes").value.split(/[,،]/).map(s => s.trim()).filter(Boolean), code, stock: num($("d_stock").value), cost: num($("d_cost").value), price, discount, oldPrice: discount > 0 ? price + discount : 0, description: $("d_desc").value.trim(),
+  let variants = [];
+  if ($("d_track").checked) { dVarCollect(); variants = dVarCombos().map(([c, z]) => ({ color: c, size: z, qty: dVarCur[c + "|" + z] || 0 })); if (!variants.reduce((a, v) => a + v.qty, 0) && !confirm("كل الكميات صفر، الصنف هيظهر غير متاح في المتجر. متابعة؟")) return; }
+  const data = { variants, name, section: sec, group: grp, sub, category: sub, icon: window.ALJ.iconOf(sec, grp, sub), sizes: $("d_sizes").value.split(/[,،]/).map(s => s.trim()).filter(Boolean), code, stock: variants.length ? variants.reduce((a, v) => a + v.qty, 0) : num($("d_stock").value), cost: num($("d_cost").value), price, discount, oldPrice: discount > 0 ? price + discount : 0, description: $("d_desc").value.trim(),
     colors: $("d_colors").value.split(/[,،]/).map(s => s.trim()).filter(Boolean), badge: $("d_badge").value.trim(), image: dImgs[0] || "", images: dImgs.slice(), visible: $("d_visible").checked };
   const p = editingId ? { ...byId(editingId), ...data } : norm({ ...data, id: "p_" + Date.now() });
   try { await sync(p); } catch (e) { return fail(e); }
@@ -1061,10 +1084,25 @@ function renderOrders() {
     </div></details>`).join("") : `<div class="card text-center text-gray-400 py-8 font-bold">لا توجد طلبات</div>`);
 }
 window.renderOrders = renderOrders; window.oFilter = s => { oFlt = s; renderOrders(); }; window.refreshOrders = async () => { await loadOrders(); saveOrdersCache(); renderOrders(); toast("تم التحديث"); };
+const STOCK_ST = new Set(["قيد التجهيز", "تم الشحن", "تم التسليم"]);
+async function adjustStock(o, dir) {
+  const edits = {};
+  for (const it of (o.items || [])) {
+    const p = byId(it.id); if (!p || !Array.isArray(p.variants) || !p.variants.length) continue;
+    const v = p.variants.find(x => (x.color || "") === (it.color || "") && (x.size || "") === (it.size || "")); if (!v) continue;
+    v.qty = Math.max(0, num(v.qty) - dir * num(it.qty)); edits[p.id] = p;
+  }
+  for (const p of Object.values(edits)) { p.stock = p.variants.reduce((a, v) => a + num(v.qty), 0); await updateDoc(doc(db, "products", p.id), { variants: p.variants, stock: p.stock }); }
+  const ee = {}; Object.values(edits).forEach(p => { const { cost, ...pub } = p; ee[p.id] = pickLive(pub); });
+  if (Object.keys(ee).length) await liveWrite(ee, []);
+  return Object.keys(edits).length;
+}
 window.setStatus = async (id, val) => {
   const o = orders.find(x => x.id === id), L = loy(), upd = { status: val };
   let pointsChanged = false;
   try {
+    if (STOCK_ST.has(val) && !o.stockDeducted) { try { await adjustStock(o, 1); upd.stockDeducted = true; } catch (e) { toast("تعذر خصم الكمية من المخزون: " + e.message, 1); } }
+    else if (!STOCK_ST.has(val) && o.stockDeducted) { try { await adjustStock(o, -1); upd.stockDeducted = false; } catch (e) { toast("تعذر إرجاع الكمية للمخزون: " + e.message, 1); } }
     if (val === "تم التسليم" && !o.pointsGranted) {
       const earned = L.enabled && o.uid ? Math.floor(Math.max(0, num(o.subtotal) - num(o.pointsDiscount)) * L.pointsPerUnit / L.spendUnit) : 0, used = num(o.pointsUsed);
       if (o.uid && (earned || used)) {
