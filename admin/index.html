@@ -840,12 +840,15 @@ function visibleItems() {
   return items.filter(p => (!q || [p.name, p.code, p.sub, p.group, p.section].some(x => String(x).toLowerCase().includes(q))) && (f === "all" || calc(p).st === f) && (!fs || fs === "all" || p.section === fs) && (!fg || fg === "all" || p.group === fg));
 }
 let showN = 30;
+let listScroll = 0;
 window.moreRows = () => { showN += 50; renderList(); };
 window.resetList = () => { showN = 30; renderList(); };
 function renderList() {
+  const _y = window.scrollY;
   const l = visibleItems(), shown = l.slice(0, showN);
   $("list").innerHTML = l.length ? shown.map(card).join("") + (l.length > showN ? `<button onclick="moreRows()" class="w-full tb">عرض المزيد (${l.length - showN} صنف متبقي) ↓</button>` : "") + `<div class="text-center text-[11px] text-gray-400 font-bold">عرض ${shown.length} من ${l.length} صنف</div>` : `<div class="text-center text-gray-500 font-bold py-8">لا توجد منتجات</div>`;
   $("demoBtn").textContent = items.some(p => p.demo) ? "🧪 حذف التجريبية" : "🧪 منتجات تجريبية"; renderTabs(); syncSelAll(); validateRows(false);
+  window.scrollTo(0, _y);
 }
 function rowVals(p) {
   const g = k => $(k + "_" + p.id);
@@ -895,7 +898,7 @@ function dSetPath(p) { $("d_sec").innerHTML = opts(withCur(SECTIONS.map(s => s.n
 
 // ===== صفحة تفاصيل الصنف =====
 window.openDetail = id => {
-  editingId = id;
+  editingId = id; listScroll = window.scrollY;
   const fs = secObj($("fSec").value) || SECTIONS[0], fg = fs.groups.find(g => g.name === $("fGrp").value) || fs.groups[0];
   const p = id ? byId(id) : norm({ id: "", name: "", section: fs.name, group: fg.name, sub: fg.subs[0][0], sizes: fg.sizes || [], colors: fs.colors || [] }); if (!p) return;
   dSetPath(p); $("d_sizes").value = (p.sizes || []).join("، ");
@@ -1029,7 +1032,7 @@ window.dPickImages = async inp => {
     msg.textContent = "✓ تم تجهيز الصور — اضغط حفظ لتثبيتها";
   }
 };
-window.closeDetail = () => { $("detail").classList.add("hidden"); document.body.style.overflow = ""; };
+window.closeDetail = () => { $("detail").classList.add("hidden"); document.body.style.overflow = ""; window.scrollTo(0, listScroll); };
 window.dUpdate = () => {
   const cost = num($("d_cost").value), price = num($("d_price").value), disc = num($("d_disc").value), stock = num($("d_stock").value), code = $("d_code").value.trim();
   
@@ -1280,7 +1283,7 @@ async function boot() {
   /* قراءات أقل: لو نسخة الجهاز لسه بنفس catalogVer (آخر تعديل) منحمّلش المنتجات والتكاليف من Firestore تاني */
   await pSet;
   const cf = readCacheFull();
-  const pcOk = S.productsCount === undefined || Number(cf.count) === Number(S.productsCount);
+  const pcOk = !cf || S.productsCount === undefined || Number(cf.count) === Number(S.productsCount);
   const fresh = cf && cf.ver && String(cf.ver) === String(S.catalogVer || "") && (Date.now() - (cf.t || 0)) < 24 * 3600 * 1000 && pcOk;
   if (!(shownFromCache && fresh)) { try { await loadProducts(); } catch (e) { fail(e, "تعذر تحميل المنتجات"); } }
   const dirty = items.some(p => $("code_" + p.id) && isDirty(p));
