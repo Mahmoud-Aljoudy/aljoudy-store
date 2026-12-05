@@ -2286,7 +2286,12 @@ window.applyLive = function(raw) { try { const E = window.__liveEdits, D = windo
           showToast("⚠️ " + msgs.join(" • ") + " — راجع السلة وأكمل الطلب");
           return false;
         }
-      } catch (e) { console.warn("live check skipped", e); }
+      } catch (e) {
+        console.warn("live check failed", e);
+        /* فشل التحقق الحي (مثلًا انتهاء حصة القراءات): منأكدش الطلب بأسعار قديمة — التصفح شغال، والعميل يحاول تاني */
+        showToast("⚠️ مقدرناش نتأكد من الأسعار والتوفر دلوقتي (مشكلة مؤقتة عندنا). حاول تكمل طلبك تاني بعد دقيقة — سلة مشترياتك محفوظة");
+        return false;
+      }
       return true;
     }
 
