@@ -728,14 +728,15 @@ const LIVE_F = ["badge", "category", "code", "colors", "description", "discount"
 const pickLive = pub => { const o = {}; LIVE_F.forEach(k => { if (pub[k] !== undefined) o[k] = pub[k]; }); const big = x => typeof x === "string" && x.startsWith("data:") && x.length > 60000; if (big(o.image)) delete o.image; if (Array.isArray(o.images)) o.images = o.images.filter(x => !big(x)); return o; };
 async function liveWrite(edits, dels) {
   try {
-    const v = Date.now(), cut = v - 6 * 3600000, cur = (await getDoc(doc(db, "settings", "store"))).data() || {};
+    /* قراءات أقل: ندمج على النسخة المحلية S (اتقرت وقت فتح اللوحة) بدل getDoc لكل تعديل */
+    const v = Date.now(), cut = v - 6 * 3600000, cur = S || {};
     const E = {}, D = {};
     Object.entries(cur.liveEdits || {}).forEach(([k, x]) => { if (x && Number(x.t) > cut) E[k] = x; });
     Object.entries(cur.liveDel || {}).forEach(([k, x]) => { if (Number(x) > cut) D[k] = Number(x); });
     Object.entries(edits || {}).forEach(([k, x]) => { E[k] = { ...x, t: v }; delete D[k]; });
     (dels || []).forEach(k => { D[k] = v; delete E[k]; });
     let guard = 0; while (JSON.stringify(E).length > 500000 && guard++ < 200) { const k = Object.keys(E).find(k => E[k].image || E[k].images); if (!k) break; delete E[k].image; delete E[k].images; }
-    await updateDoc(doc(db, "settings", "store"), { liveEdits: E, liveDel: D, catalogVer: v }); S.catalogVer = v;
+    await updateDoc(doc(db, "settings", "store"), { liveEdits: E, liveDel: D, catalogVer: v }); S.catalogVer = v; S.liveEdits = E; S.liveDel = D;
   } catch (e) { console.warn("liveWrite", e); }
 }
 async function sync(p) {
@@ -1306,12 +1307,13 @@ async function boot() {
   if (!(shownFromCache && dirty)) renderList();
   renderTabs();
   await Promise.all([pSet, pOrd]); renderTabs();
+  /* الطلبات الجديدة بتتجاب كل 15 دقيقة كاحتياطي (الإشعار الأساسي بقى تليجرام) — قراءة واحدة لكل مرة */
   if (!window._poll) window._poll = setInterval(async () => {
     if (document.hidden) return;
     const n = orders.length;
     await loadOrdersNew();
     if (orders.length !== n) { renderTabs(); if (tab === "o") renderOrders(); toast("🔔 وصل طلب جديد"); }
-  }, 300000);
+  }, 900000);
 }
 </script>
 </body>

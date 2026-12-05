@@ -1207,6 +1207,7 @@ window.applyLive = function(raw) { try { const E = window.__liveEdits, D = windo
         let settingsSnap;
         if (staticSettings) settingsSnap = { exists: () => true, data: () => staticSettings };
         else { try { settingsSnap = await getDoc(doc(appDb, "settings", "store")); } catch (e) { console.warn("settings read failed", e); settingsSnap = { exists: () => false }; } }
+        const settingsDocData = (!staticSettings && settingsSnap.exists()) ? settingsSnap.data() : null; /* لو قرأنا الوثيقة بالفعل نعيد استخدامها تحت بدل قراءة تانية */
         if (settingsSnap.exists()) {
           storeSettings = {
             ...defaultSettings,
@@ -1220,14 +1221,14 @@ window.applyLive = function(raw) { try { const E = window.__liveEdits, D = windo
         }
 
         paintAccount();
-        /* أسعار لحظية: الأدمن بيكتب آخر تعديل لكل منتج جوه settings/store.livePrices؛ قراءة وثيقة واحدة (مخزنة 45 ثانية في الجلسة) وبتتطبق على اللي اتعدل بعد آخر تصدير */
+        /* أسعار لحظية: الأدمن بيكتب آخر تعديل لكل منتج جوه settings/store.livePrices؛ قراءة وثيقة واحدة (مخزنة 5 دقايق في الجلسة) وبتتطبق على اللي اتعدل بعد آخر تصدير */
         (async () => {
           try {
-            let d = null; const ck = 'alj_lp_v1';
-            try { const c = JSON.parse(sessionStorage.getItem(ck) || 'null'); if (c && Date.now() - c.t < 45000) d = c.d; } catch (e) {}
+            let d = null; const ck = 'alj_lp_v1'; const LP_TTL = 300000; /* 5 دقايق كاش للأسعار اللحظية بدل 45 ثانية: قراءات Firestore أقل لكل زائر */
+            try { const c = JSON.parse(sessionStorage.getItem(ck) || 'null'); if (c && Date.now() - c.t < LP_TTL) d = c.d; } catch (e) {}
             let lo = null;
-            try { const c = JSON.parse(sessionStorage.getItem(ck) || 'null'); if (c && Date.now() - c.t < 45000) { window.__liveSettings = c.s || null; lo = c.o || null; window.__liveEdits = c.e || null; window.__liveDel = c.x || null; } } catch (e) {}
-            if (!d) { const sn = await getDoc(doc(appDb, 'settings', 'store')); const dd = sn.exists() ? sn.data() : {}; d = dd.livePrices || {}; if (Array.isArray(dd.offers) && Number(dd.offersT) > (window.__exportedAt || 0)) lo = dd.offers; window.__liveEdits = dd.liveEdits || null; window.__liveDel = dd.liveDel || null; if (Number(dd.settingsT) > (window.__exportedAt || 0)) { const ls = { ...dd }; ['offers','offersT','liveEdits','liveDel','livePrices','catalogVer','settingsT'].forEach(k => delete ls[k]); window.__liveSettings = ls; } try { sessionStorage.setItem(ck, JSON.stringify({ t: Date.now(), d, o: lo, e: window.__liveEdits, x: window.__liveDel, s: window.__liveSettings || null })); } catch (e) { try { sessionStorage.setItem(ck, JSON.stringify({ t: Date.now(), d })); } catch (e2) {} } }
+            try { const c = JSON.parse(sessionStorage.getItem(ck) || 'null'); if (c && Date.now() - c.t < LP_TTL) { window.__liveSettings = c.s || null; lo = c.o || null; window.__liveEdits = c.e || null; window.__liveDel = c.x || null; } } catch (e) {}
+            if (!d) { let dd = settingsDocData; if (!dd) { try { const sn = await getDoc(doc(appDb, 'settings', 'store')); dd = sn.exists() ? sn.data() : {}; } catch (e) { dd = {}; } } d = dd.livePrices || {}; if (Array.isArray(dd.offers) && Number(dd.offersT) > (window.__exportedAt || 0)) lo = dd.offers; window.__liveEdits = dd.liveEdits || null; window.__liveDel = dd.liveDel || null; if (Number(dd.settingsT) > (window.__exportedAt || 0)) { const ls = { ...dd }; ['offers','offersT','liveEdits','liveDel','livePrices','catalogVer','settingsT'].forEach(k => delete ls[k]); window.__liveSettings = ls; } try { sessionStorage.setItem(ck, JSON.stringify({ t: Date.now(), d, o: lo, e: window.__liveEdits, x: window.__liveDel, s: window.__liveSettings || null })); } catch (e) { try { sessionStorage.setItem(ck, JSON.stringify({ t: Date.now(), d })); } catch (e2) {} } }
             window.__lp = d;
             let changed = false;
             if (window.__liveSettings) { try { Object.assign(storeSettings, window.__liveSettings); applySettingsToUI(); } catch (e) {} }
