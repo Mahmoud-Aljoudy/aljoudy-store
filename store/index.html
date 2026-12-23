@@ -46,7 +46,7 @@ window.addEventListener("error",e=>{try{const m="⚠️ خطأ في الصفحة
 
   const SECTIONS = [
     {
-      name: "المفروشات", icon: "🛏️", prefix: "F", grad: ["#78350f", "#f59e0b"],
+      name: "المفروشات", icon: "🛏️", prefix: "F", grad: ["#6d28d9", "#ec4899"],
       tagline: "ملايات • ألحفة • بطاطين • فوط • ستائر • جهاز عرائس",
       colors: ["أبيض", "بيج", "رمادي", "كحلي", "وردي", "تركوازي"],
       groups: [
@@ -87,7 +87,7 @@ window.addEventListener("error",e=>{try{const m="⚠️ خطأ في الصفحة
       ],
     },
     {
-      name: "الملابس", icon: "👕", prefix: "C", grad: ["#1e3a8a", "#60a5fa"],
+      name: "الملابس", icon: "👕", prefix: "C", grad: ["#0284c7", "#7dd3fc"],
       tagline: "رجالي • حريمي • أطفال • مواليد • مدرسي",
       colors: ["أسود", "أبيض", "كحلي", "رمادي", "بيج"],
       groups: [
@@ -135,7 +135,7 @@ window.addEventListener("error",e=>{try{const m="⚠️ خطأ في الصفحة
       ],
     },
     {
-      name: "الإكسسوارات", icon: "💍", prefix: "A", grad: ["#831843", "#f472b6"],
+      name: "الإكسسوارات", icon: "💍", prefix: "A", grad: ["#be185d", "#f9a8d4"],
       tagline: "نظارات • خواتم • سلاسل • ساعات • شنط • موبايل",
       colors: ["ذهبي", "فضي", "روز جولد", "أسود"],
       groups: [
@@ -186,7 +186,7 @@ window.addEventListener("error",e=>{try{const m="⚠️ خطأ في الصفحة
       ],
     },
     {
-      name: "المكتبة", icon: "📚", prefix: "L", grad: ["#064e3b", "#34d399"],
+      name: "المكتبة", icon: "📚", prefix: "L", grad: ["#7c3aed", "#c4b5fd"],
       tagline: "كتب • أقلام • كراريس • كشاكيل • أدوات مدرسية",
       colors: [],
       groups: [
@@ -482,14 +482,14 @@ window.addEventListener("error",e=>{try{const m="⚠️ خطأ في الصفحة
   <style>
     body {
       font-family: 'Cairo', Tahoma, Arial, sans-serif;
-      background-color: #f8f9fa;
+      background-color: #faf5ff;
       color: #1a1a1a;
     }
     .gold-gradient {
-      background: linear-gradient(135deg, #c59d3b 0%, #f1d37a 50%, #b38728 100%);
+      background: linear-gradient(135deg, #c084fc 0%, #f9a8d4 50%, #7dd3fc 100%);
     }
     .royal-dark {
-      background-color: #111827;
+      background-color: #3b0764;
     }
     .no-scrollbar::-webkit-scrollbar {
       display: none;
@@ -498,13 +498,13 @@ window.addEventListener("error",e=>{try{const m="⚠️ خطأ في الصفحة
       -ms-overflow-style: none;
       scrollbar-width: none;
     }
-    .chip{flex-shrink:0;font-size:12px;font-weight:800;padding:6px 14px;border-radius:999px;background:#fff;border:1px solid #e5e7eb;color:#374151;transition:.15s;white-space:nowrap}
-    .chip:hover{border-color:#f59e0b}
-    .chip.on{background:#111827;color:#fff;border-color:#111827}
-    .chip.sub.on{background:#f59e0b;color:#111827;border-color:#f59e0b}
+    .chip{flex-shrink:0;font-size:12px;font-weight:800;padding:6px 14px;border-radius:999px;background:#fff;border:1px solid #e5e7eb;color:#6d28d9;transition:.15s;white-space:nowrap}
+    .chip:hover{border-color:#ec4899}
+    .chip.on{background:#3b0764;color:#fff;border-color:#3b0764}
+    .chip.sub.on{background:#ec4899;color:#3b0764;border-color:#ec4899}
   </style>
   <link rel="manifest" href="/manifest.webmanifest" />
-  <meta name="theme-color" content="#f59e0b" />
+  <meta name="theme-color" content="#ec4899" />
   <link rel="icon" type="image/png" href="/icon-192.png" />
   <link rel="apple-touch-icon" href="/icon-192.png" />
   <script>if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("/sw.js").catch(function(e){console.warn("SW",e)})})}</script>
@@ -512,7 +512,7 @@ window.addEventListener("error",e=>{try{const m="⚠️ خطأ في الصفحة
 <body class="pb-16 md:pb-0">
 
   <!-- الشريط العلوي للإعلانات -->
-  <div id="topBanner" class="royal-dark text-amber-300 text-xs sm:text-sm py-2 px-4 text-center font-semibold tracking-wide">
+  <div id="topBanner" class="royal-dark text-pink-300 text-xs sm:text-sm py-2 px-4 text-center font-semibold tracking-wide">
     👑 الچودي — مفروشات • ملابس • إكسسوارات • مكتبة — <span class="underline font-extrabold text-white">شحن لجميع المحافظات</span> والدفع عند الاستلام
   </div>
 
@@ -527,7 +527,7 @@ window.addEventListener("error",e=>{try{const m="⚠️ خطأ في الصفحة
           </div>
           <div>
             <h1 id="storeBrandName" class="text-base sm:text-xl font-black text-gray-900 leading-tight">الچودي</h1>
-            <p id="storeSubName" class="text-[11px] sm:text-xs font-bold text-amber-600">للمفروشات الملكية</p>
+            <p id="storeSubName" class="text-[11px] sm:text-xs font-bold text-pink-600">للمفروشات الملكية</p>
           </div>
         </a>
 
@@ -535,7 +535,7 @@ window.addEventListener("error",e=>{try{const m="⚠️ خطأ في الصفحة
           <div class="relative w-full">
             <input id="searchInput" type="text" placeholder="ابحث باسم المنتج أو الكود: قميص، لحاف، نظارة، كشكول..." 
               oninput="filterProducts()"
-              class="w-full bg-gray-100 border border-gray-200 rounded-full py-2.5 pr-11 pl-4 text-sm focus:outline-none focus:bg-white focus:border-amber-500 transition" />
+              class="w-full bg-sky-100 border border-gray-200 rounded-full py-2.5 pr-11 pl-4 text-sm focus:outline-none focus:bg-white focus:border-pink-500 transition" />
             <svg class="w-5 h-5 text-gray-400 absolute right-3.5 top-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
             </svg>
@@ -543,13 +543,13 @@ window.addEventListener("error",e=>{try{const m="⚠️ خطأ في الصفحة
         </div>
 
         <div class="flex items-center gap-2 sm:gap-3">
-          <button id="accountBtn" onclick="openAccount()" class="bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 px-3 py-2 rounded-full text-xs sm:text-sm font-bold">👤 <span id="accountBtnText">دخول</span></button>
-          <button onclick="toggleCart()" class="relative flex items-center gap-2 bg-gray-900 hover:bg-gray-800 text-white px-3.5 py-2 rounded-full text-xs sm:text-sm font-bold transition">
-            <svg class="w-5 h-5 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <button id="accountBtn" onclick="openAccount()" class="bg-pink-50 hover:bg-pink-100 text-purple-900 border border-pink-300 px-3 py-2 rounded-full text-xs sm:text-sm font-bold">👤 <span id="accountBtnText">دخول</span></button>
+          <button onclick="toggleCart()" class="relative flex items-center gap-2 bg-purple-900 hover:bg-purple-800 text-white px-3.5 py-2 rounded-full text-xs sm:text-sm font-bold transition">
+            <svg class="w-5 h-5 text-pink-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"/>
             </svg>
             <span class="hidden sm:inline">السلة</span>
-            <span id="cartCount" class="bg-amber-500 text-gray-900 text-xs font-black w-5 h-5 rounded-full flex items-center justify-center">0</span>
+            <span id="cartCount" class="bg-pink-500 text-gray-900 text-xs font-black w-5 h-5 rounded-full flex items-center justify-center">0</span>
           </button>
         </div>
       </div>
@@ -557,7 +557,7 @@ window.addEventListener("error",e=>{try{const m="⚠️ خطأ في الصفحة
       <div class="pb-3 md:hidden">
         <input id="mobileSearchInput" type="text" placeholder="ابحث في منتجات الچودي..." 
           oninput="syncSearch(this.value)"
-          class="w-full bg-gray-100 border border-gray-200 rounded-full py-2 px-4 text-sm focus:outline-none focus:bg-white focus:border-amber-500" />
+          class="w-full bg-sky-100 border border-gray-200 rounded-full py-2 px-4 text-sm focus:outline-none focus:bg-white focus:border-pink-500" />
       </div>
     </div>
 
@@ -568,20 +568,20 @@ window.addEventListener("error",e=>{try{const m="⚠️ خطأ في الصفحة
 
   <!-- البانر الترويجي الرئيسي -->
   <section id="heroSection" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-5">
-    <div class="rounded-2xl overflow-hidden royal-dark text-white relative shadow-lg border border-amber-500/30">
+    <div class="rounded-2xl overflow-hidden royal-dark text-white relative shadow-lg border border-pink-500/30">
       <div class="grid md:grid-cols-2 items-center p-6 sm:p-10 gap-6">
         <div class="space-y-4 z-10">
-          <span class="inline-block bg-amber-400/20 text-amber-300 border border-amber-400/40 text-xs font-bold px-3 py-1 rounded-full">
+          <span class="inline-block bg-pink-400/20 text-pink-300 border border-pink-400/40 text-xs font-bold px-3 py-1 rounded-full">
             ✨ فخامة تليق بملكك
           </span>
           <h2 id="heroTitle" class="text-2xl sm:text-4xl font-black leading-snug">
-            كل اللي بيتك وعيلتك محتاجينه من <span class="text-amber-400">الچودي</span>
+            كل اللي بيتك وعيلتك محتاجينه من <span class="text-pink-400">الچودي</span>
           </h2>
           <p id="heroSubtitle" class="text-gray-300 text-sm sm:text-base leading-relaxed">
             مفروشات فاخرة • ملابس رجالي وحريمي وأطفال • إكسسوارات ونظارات وساعات • كتب وأدوات مكتبية — بأسعار تنافسية وتوصيل لحد باب البيت.
           </p>
           <div class="flex flex-wrap items-center gap-4 pt-1">
-            <div id="heroPriceBadge" class="bg-amber-500 text-gray-950 font-black px-5 py-2.5 rounded-xl text-base sm:text-lg shadow">
+            <div id="heroPriceBadge" class="bg-pink-500 text-gray-950 font-black px-5 py-2.5 rounded-xl text-base sm:text-lg shadow">
               أسعار تبدأ من 8 ج.م
             </div>
             <a href="#productsSection" class="bg-white/10 hover:bg-white/20 text-white font-bold px-5 py-2.5 rounded-xl text-sm transition">
@@ -590,10 +590,10 @@ window.addEventListener("error",e=>{try{const m="⚠️ خطأ في الصفحة
           </div>
         </div>
         <div class="grid grid-cols-2 gap-3">
-          <a href="/s/0" onclick="goSection(0);return false;" class="bg-white/5 hover:bg-white/10 border border-white/10 rounded-xl p-4 text-center transition"><div class="text-2xl mb-1">🛏️</div><div class="font-bold text-amber-300 text-sm">المفروشات</div><div class="text-xs text-gray-400 mt-1">ملايات، ألحفة، بطاطين، فوط</div></a>
-          <a href="/s/1" onclick="goSection(1);return false;" class="bg-white/5 hover:bg-white/10 border border-white/10 rounded-xl p-4 text-center transition"><div class="text-2xl mb-1">👕</div><div class="font-bold text-amber-300 text-sm">الملابس</div><div class="text-xs text-gray-400 mt-1">رجالي، حريمي، أطفال</div></a>
-          <a href="/s/2" onclick="goSection(2);return false;" class="bg-white/5 hover:bg-white/10 border border-white/10 rounded-xl p-4 text-center transition"><div class="text-2xl mb-1">💍</div><div class="font-bold text-amber-300 text-sm">الإكسسوارات</div><div class="text-xs text-gray-400 mt-1">نظارات، خواتم، ساعات، شنط</div></a>
-          <a href="/s/3" onclick="goSection(3);return false;" class="bg-white/5 hover:bg-white/10 border border-white/10 rounded-xl p-4 text-center transition"><div class="text-2xl mb-1">📚</div><div class="font-bold text-amber-300 text-sm">المكتبة</div><div class="text-xs text-gray-400 mt-1">كتب، أقلام، كراريس، كشاكيل</div></a>
+          <a href="/s/0" onclick="goSection(0);return false;" class="bg-white/5 hover:bg-white/10 border border-white/10 rounded-xl p-4 text-center transition"><div class="text-2xl mb-1">🛏️</div><div class="font-bold text-pink-300 text-sm">المفروشات</div><div class="text-xs text-gray-400 mt-1">ملايات، ألحفة، بطاطين، فوط</div></a>
+          <a href="/s/1" onclick="goSection(1);return false;" class="bg-white/5 hover:bg-white/10 border border-white/10 rounded-xl p-4 text-center transition"><div class="text-2xl mb-1">👕</div><div class="font-bold text-pink-300 text-sm">الملابس</div><div class="text-xs text-gray-400 mt-1">رجالي، حريمي، أطفال</div></a>
+          <a href="/s/2" onclick="goSection(2);return false;" class="bg-white/5 hover:bg-white/10 border border-white/10 rounded-xl p-4 text-center transition"><div class="text-2xl mb-1">💍</div><div class="font-bold text-pink-300 text-sm">الإكسسوارات</div><div class="text-xs text-gray-400 mt-1">نظارات، خواتم، ساعات، شنط</div></a>
+          <a href="/s/3" onclick="goSection(3);return false;" class="bg-white/5 hover:bg-white/10 border border-white/10 rounded-xl p-4 text-center transition"><div class="text-2xl mb-1">📚</div><div class="font-bold text-pink-300 text-sm">المكتبة</div><div class="text-xs text-gray-400 mt-1">كتب، أقلام، كراريس، كشاكيل</div></a>
         </div>
       </div>
     </div>
@@ -611,7 +611,7 @@ window.addEventListener("error",e=>{try{const m="⚠️ خطأ في الصفحة
       <div id="groupChips" class="flex gap-2 overflow-x-auto no-scrollbar pb-1"></div>
       <div id="subChips" class="flex gap-2 overflow-x-auto no-scrollbar pb-1"></div>
       <div class="flex items-center justify-between gap-3">
-        <span id="productCounter" class="text-xs font-bold bg-gray-200 text-gray-700 px-3 py-1 rounded-full"></span>
+        <span id="productCounter" class="text-xs font-bold bg-sky-200 text-gray-700 px-3 py-1 rounded-full"></span>
         <select id="sortSel" onchange="renderProducts()" class="text-xs font-bold border border-gray-300 rounded-xl px-3 py-1.5 bg-white">
           <option value="def">الترتيب: المميز</option>
           <option value="asc">السعر: من الأقل</option>
@@ -625,7 +625,7 @@ window.addEventListener("error",e=>{try{const m="⚠️ خطأ في الصفحة
   </main>
 
   <!-- الفوتر -->
-  <footer class="royal-dark text-gray-300 mt-12 border-t border-amber-500/30">
+  <footer class="royal-dark text-gray-300 mt-12 border-t border-pink-500/30">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 grid md:grid-cols-3 gap-8">
       <div>
         <div class="flex items-center gap-2.5 mb-3">
@@ -641,8 +641,8 @@ window.addEventListener("error",e=>{try{const m="⚠️ خطأ في الصفحة
         <h5 class="text-white font-bold mb-3">العنوان والتواصل</h5>
         <ul class="space-y-2 text-sm text-gray-400">
           <li>📍 <strong class="text-gray-200">العنوان:</strong> <span id="footerAddress">كفر بتبس بجوار الجمعية الزراعية، محافظة المنوفية، مركز تلا</span></li>
-          <li>📞 <strong class="text-gray-200">هاتف وواتساب:</strong> <a id="footerPhoneLink" href="tel:01063152501" class="text-amber-400 font-bold" dir="ltr"><span id="footerPhoneText">01063152501</span></a></li>
-          <li>💳 <strong class="text-gray-200">فودافون كاش:</strong> <span id="footerVodafone" class="text-amber-400 font-bold" dir="ltr">01063152501</span></li>
+          <li>📞 <strong class="text-gray-200">هاتف وواتساب:</strong> <a id="footerPhoneLink" href="tel:01063152501" class="text-pink-400 font-bold" dir="ltr"><span id="footerPhoneText">01063152501</span></a></li>
+          <li>💳 <strong class="text-gray-200">فودافون كاش:</strong> <span id="footerVodafone" class="text-pink-400 font-bold" dir="ltr">01063152501</span></li>
         </ul>
       </div>
 
@@ -674,27 +674,27 @@ window.addEventListener("error",e=>{try{const m="⚠️ خطأ في الصفحة
 
         <div id="checkoutSection" class="border-t pt-4 space-y-4 hidden">
           <!-- دخول سريع للعميل المسجل مسبقاً برقم الهاتف أو البريد الإلكتروني أو جوجل / فيسبوك -->
-          <div id="customerLoginCard" class="bg-amber-50/90 border border-amber-200 rounded-xl p-3 space-y-2.5">
+          <div id="customerLoginCard" class="bg-pink-50/90 border border-pink-200 rounded-xl p-3 space-y-2.5">
             <div class="flex items-center justify-between gap-2">
-              <span class="text-xs font-black text-amber-950">👤 حساب العميل</span>
+              <span class="text-xs font-black text-purple-950">👤 حساب العميل</span>
               <button id="clearCustomerBtn" type="button" onclick="clearSavedCustomer()" class="hidden text-[11px] font-bold text-red-700 hover:underline">
                 تغيير الحساب
               </button>
             </div>
-            <div id="savedCustomerBanner" class="hidden text-xs bg-white border border-amber-200 rounded-lg p-2.5 text-gray-800 space-y-0.5">
+            <div id="savedCustomerBanner" class="hidden text-xs bg-white border border-pink-200 rounded-lg p-2.5 text-gray-800 space-y-0.5">
               <div class="font-black text-gray-900" id="savedCustTitle">-</div>
               <div class="text-[11px] text-gray-600" id="savedCustContact">-</div>
             </div>
             <div id="customerLoginForm" class="space-y-2.5">
               <p class="text-[11px] text-gray-600">أدخل رقم تليفونك أو إيميلك أو سجّل دخولك بجوجل / فيسبوك:</p>
               <div class="flex gap-2">
-                <input id="custLoginLookup" type="text" placeholder="رقم الموبايل أو البريد الإلكتروني" class="flex-1 border border-amber-300 bg-white rounded-lg px-3 py-1.5 text-xs focus:border-amber-600 focus:outline-none" />
-                <button type="button" onclick="quickLoginCustomer()" class="bg-gray-900 hover:bg-gray-800 text-white text-xs font-bold px-3 py-1.5 rounded-lg shrink-0 transition">
+                <input id="custLoginLookup" type="text" placeholder="رقم الموبايل أو البريد الإلكتروني" class="flex-1 border border-pink-300 bg-white rounded-lg px-3 py-1.5 text-xs focus:border-pink-600 focus:outline-none" />
+                <button type="button" onclick="quickLoginCustomer()" class="bg-purple-900 hover:bg-purple-800 text-white text-xs font-bold px-3 py-1.5 rounded-lg shrink-0 transition">
                   دخول
                 </button>
               </div>
               <div class="grid grid-cols-2 gap-2 pt-0.5">
-                <button id="chkGoogleBtn" type="button" onclick="loginCustomerWithProvider('google')" class="bg-white hover:bg-gray-50 text-gray-800 border border-gray-300 text-[11px] font-bold py-1.5 px-2.5 rounded-lg flex items-center justify-center gap-1.5 transition">
+                <button id="chkGoogleBtn" type="button" onclick="loginCustomerWithProvider('google')" class="bg-white hover:bg-violet-50 text-gray-800 border border-gray-300 text-[11px] font-bold py-1.5 px-2.5 rounded-lg flex items-center justify-center gap-1.5 transition">
                   <span class="font-black text-red-600">G</span>
                   <span>متابعة عبر جوجل</span>
                 </button>
@@ -706,23 +706,23 @@ window.addEventListener("error",e=>{try{const m="⚠️ خطأ في الصفحة
             </div>
           </div>
 
-          <div id="custSummary" class="hidden bg-green-50 border border-green-200 rounded-xl p-3 text-xs flex items-center justify-between gap-2"><div class="min-w-0"><div class="font-black text-green-900">📦 هنوصّل على بياناتك المسجّلة</div><div id="custSummaryText" class="text-gray-700 mt-0.5"></div></div><button type="button" onclick="openAccount(true)" class="text-amber-700 font-black underline shrink-0">تعديل</button></div>
+          <div id="custSummary" class="hidden bg-green-50 border border-green-200 rounded-xl p-3 text-xs flex items-center justify-between gap-2"><div class="min-w-0"><div class="font-black text-green-900">📦 هنوصّل على بياناتك المسجّلة</div><div id="custSummaryText" class="text-gray-700 mt-0.5"></div></div><button type="button" onclick="openAccount(true)" class="text-pink-700 font-black underline shrink-0">تعديل</button></div>
           <h4 class="font-black text-gray-900 text-base">بيانات التوصيل والدفع</h4>
           
           <div>
             <label class="block text-xs font-bold text-gray-700 mb-1">الاسم *</label>
-            <input id="custName" type="text" placeholder="الاسم" class="w-full border border-gray-300 rounded-xl px-3 py-2 text-sm focus:border-amber-500 focus:outline-none" />
+            <input id="custName" type="text" placeholder="الاسم" class="w-full border border-gray-300 rounded-xl px-3 py-2 text-sm focus:border-pink-500 focus:outline-none" />
           </div>
 
           <div>
             <label class="block text-xs font-bold text-gray-700 mb-1">رقم الموبايل (واتساب) *</label>
-            <input id="custPhone" type="tel" placeholder="01xxxxxxxxx" class="w-full border border-gray-300 rounded-xl px-3 py-2 text-sm focus:border-amber-500 focus:outline-none" />
+            <input id="custPhone" type="tel" placeholder="01xxxxxxxxx" class="w-full border border-gray-300 rounded-xl px-3 py-2 text-sm focus:border-pink-500 focus:outline-none" />
           </div>
 
           <div class="space-y-3">
             <div>
               <label class="block text-xs font-bold text-gray-700 mb-1">المحافظة (حساب الشحن)</label>
-              <select id="govSelect" onchange="updateCartUI()" class="w-full border border-gray-300 rounded-xl px-2.5 py-2 text-sm bg-white focus:border-amber-500 focus:outline-none">
+              <select id="govSelect" onchange="updateCartUI()" class="w-full border border-gray-300 rounded-xl px-2.5 py-2 text-sm bg-white focus:border-pink-500 focus:outline-none">
                 <option value="local">المنوفية / كفر بتبس</option>
                 <option value="cairo">القاهرة والجيزة</option>
                 <option value="delta">الدلتا والإسكندرية</option>
@@ -731,7 +731,7 @@ window.addEventListener("error",e=>{try{const m="⚠️ خطأ في الصفحة
             </div>
             <div>
               <label class="block text-xs font-bold text-gray-700 mb-1">العنوان بالتفصيل *</label>
-              <textarea id="custAddress" rows="2" maxlength="300" placeholder="" class="w-full border border-gray-300 rounded-xl px-3 py-2 text-sm focus:border-amber-500 focus:outline-none"></textarea>
+              <textarea id="custAddress" rows="2" maxlength="300" placeholder="" class="w-full border border-gray-300 rounded-xl px-3 py-2 text-sm focus:border-pink-500 focus:outline-none"></textarea>
             </div>
           </div>
 
@@ -740,7 +740,7 @@ window.addEventListener("error",e=>{try{const m="⚠️ خطأ في الصفحة
             <div class="grid grid-cols-2 gap-2.5">
               <label id="codOptionCard" class="cursor-pointer hidden">
                 <input type="radio" name="paymentMethod" value="نقداً عند الاستلام" onchange="toggleVodafoneBox()" class="peer hidden" />
-                <div class="border-2 border-gray-200 peer-checked:border-amber-500 peer-checked:bg-amber-50 rounded-xl p-3 text-center transition">
+                <div class="border-2 border-gray-200 peer-checked:border-pink-500 peer-checked:bg-pink-50 rounded-xl p-3 text-center transition">
                   <div class="text-lg">💵</div>
                   <div class="text-xs font-black text-gray-900 mt-1">دفع نقدي (كاش)</div>
                   <div class="text-[10px] text-gray-500">عند استلام الطلب</div>
@@ -808,7 +808,7 @@ window.addEventListener("error",e=>{try{const m="⚠️ خطأ في الصفحة
                   <div class="text-[10px] text-gray-500 font-bold">المتبقي</div>
                   <strong id="vfPreviewCod" class="text-emerald-700 font-black">0 ج.م</strong>
                 </div>
-                <label class="bg-amber-50 border border-amber-300 hover:bg-amber-100 rounded-md p-1.5 text-center cursor-pointer transition">
+                <label class="bg-pink-50 border border-pink-300 hover:bg-pink-100 rounded-md p-1.5 text-center cursor-pointer transition">
                   <div class="text-[10px] font-black text-red-800">صورة التحويل *</div>
                   <div id="vfScreenshotStatusLabel" class="text-[10px] font-bold text-gray-700 truncate">اختر صورة</div>
                   <input id="vfScreenshotFile" type="file" accept="image/*" required onchange="handleVodafoneScreenshotChange(this)" class="hidden" />
@@ -817,14 +817,14 @@ window.addEventListener("error",e=>{try{const m="⚠️ خطأ في الصفحة
               <p id="vfOcrErrorMsg" class="hidden text-[10.5px] font-bold text-red-700 bg-red-50 border border-red-200 rounded-md px-2 py-1">
                 الصورة غير صحيحة
               </p>
-              <div id="vfScreenshotPreviewWrap" class="hidden flex items-center justify-between gap-2 bg-gray-50 border rounded-md p-1.5">
+              <div id="vfScreenshotPreviewWrap" class="hidden flex items-center justify-between gap-2 bg-violet-50 border rounded-md p-1.5">
                 <span class="text-[10px] font-bold text-green-700">✓ تم التحقق: «تم تحويل» + المبلغ + رقم المحفظة</span>
                 <img id="vfScreenshotPreview" src="" alt="صورة التحويل" class="h-10 rounded object-contain border bg-white" />
               </div>
             </div>
           </div>
         </div>
-      <div id="cartFooter" class="p-4 border-t bg-gray-50 space-y-2 hidden -mx-4 -mb-4 mt-2">
+      <div id="cartFooter" class="p-4 border-t bg-violet-50 space-y-2 hidden -mx-4 -mb-4 mt-2">
         <div class="flex justify-between text-xs text-gray-600">
           <span>إجمالي المنتجات:</span>
           <span id="subtotalText" class="font-bold">0 ج.م</span>
@@ -841,7 +841,7 @@ window.addEventListener("error",e=>{try{const m="⚠️ خطأ في الصفحة
           <span id="extraDiscountLabel">خصم إضافي:</span>
           <span id="extraDiscountText" class="font-black">0 ج.م</span>
         </div>
-        <div id="bulkHint" class="hidden text-[11px] font-bold text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-2 py-1.5"></div>
+        <div id="bulkHint" class="hidden text-[11px] font-bold text-purple-800 bg-pink-50 border border-pink-200 rounded-lg px-2 py-1.5"></div>
         <div class="flex justify-between text-xs text-gray-600">
           <span>مصاريف الشحن:</span>
           <span id="shippingText" class="font-bold">40 ج.م</span>
@@ -849,7 +849,7 @@ window.addEventListener("error",e=>{try{const m="⚠️ خطأ في الصفحة
         <div id="pointsBox"></div>
         <div class="flex justify-between text-base font-black text-gray-900 pt-1 border-t">
           <span>الإجمالي النهائي:</span>
-          <span id="totalText" class="text-amber-700">0 ج.م</span>
+          <span id="totalText" class="text-pink-700">0 ج.م</span>
         </div>
         <button id="submitOrderBtn" onclick="submitOrderWhatsApp()" class="w-full bg-green-600 hover:bg-green-700 text-white font-black py-3 rounded-xl text-sm shadow-lg transition flex items-center justify-center gap-2 mt-2">
           <span>تأكيد وإرسال الطلب</span>
@@ -864,44 +864,44 @@ window.addEventListener("error",e=>{try{const m="⚠️ خطأ في الصفحة
   <!-- نافذة عرض تفاصيل المنتج كاملة عند الضغط على اسم المنتج -->
   <div id="productDetailModal" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4">
     <div onclick="closeProductDetail()" class="absolute inset-0 bg-black/65 backdrop-blur-xs"></div>
-    <div class="relative bg-white rounded-2xl max-w-lg w-full overflow-hidden shadow-2xl border border-amber-200 max-h-[90vh] flex flex-col">
+    <div class="relative bg-white rounded-2xl max-w-lg w-full overflow-hidden shadow-2xl border border-pink-200 max-h-[90vh] flex flex-col">
       <div class="p-4 royal-dark text-white flex items-center justify-between">
         <div class="flex items-center gap-2 min-w-0">
           <span class="font-black text-sm sm:text-base truncate" id="detailProdTitle">تفاصيل المنتج</span>
-          <span id="detailProdCodeBadge" class="bg-amber-500/20 text-amber-300 border border-amber-400/40 text-[11px] font-bold px-2 py-0.5 rounded-full shrink-0"></span>
+          <span id="detailProdCodeBadge" class="bg-pink-500/20 text-pink-300 border border-pink-400/40 text-[11px] font-bold px-2 py-0.5 rounded-full shrink-0"></span>
         </div>
         <button onclick="closeProductDetail()" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-base shrink-0">✕</button>
       </div>
       <div class="overflow-y-auto p-4 sm:p-5 space-y-4">
-        <div class="aspect-square max-h-72 w-full rounded-xl overflow-hidden bg-gray-100 border">
+        <div class="aspect-square max-h-72 w-full rounded-xl overflow-hidden bg-sky-100 border">
           <img id="detailProdImage" src="" alt="" class="w-full h-full object-cover" />
         </div>
         <div id="detailProdThumbs" class="flex gap-2 overflow-x-auto hidden"></div>
-        <div id="detailProdPath" class="text-[11px] font-bold text-amber-700"></div>
+        <div id="detailProdPath" class="text-[11px] font-bold text-pink-700"></div>
         <div class="flex flex-wrap items-baseline gap-2.5">
           <span id="detailProdPrice" class="text-xl font-black text-gray-900">0 ج.م</span>
           <span id="detailProdOldPrice" class="text-sm text-gray-400 line-through hidden">0 ج.م</span>
           <span id="detailProdDiscount" class="bg-green-100 text-green-800 text-xs font-black px-2.5 py-0.5 rounded-full hidden"></span>
         </div>
-        <div class="bg-amber-50/70 border border-amber-200 rounded-xl p-3.5 space-y-1">
-          <div class="text-xs font-black text-amber-950">المواصفات والتفاصيل:</div>
+        <div class="bg-pink-50/70 border border-pink-200 rounded-xl p-3.5 space-y-1">
+          <div class="text-xs font-black text-purple-950">المواصفات والتفاصيل:</div>
           <p id="detailProdDesc" class="text-xs sm:text-sm text-gray-700 leading-relaxed whitespace-pre-line"></p>
         </div>
         <div class="grid grid-cols-2 gap-3">
           <div id="detailColorWrap">
             <label class="block text-xs font-bold text-gray-700 mb-1.5">اختر اللون:</label>
-            <select id="detailProdColor" class="w-full border border-gray-300 rounded-xl px-3 py-2 text-xs sm:text-sm bg-gray-50 font-bold text-gray-800"></select>
+            <select id="detailProdColor" class="w-full border border-gray-300 rounded-xl px-3 py-2 text-xs sm:text-sm bg-violet-50 font-bold text-gray-800"></select>
           </div>
           <div id="detailSizeWrap">
             <label class="block text-xs font-bold text-gray-700 mb-1.5">اختر المقاس:</label>
-            <select id="detailProdSize" class="w-full border border-gray-300 rounded-xl px-3 py-2 text-xs sm:text-sm bg-gray-50 font-bold text-gray-800"></select>
+            <select id="detailProdSize" class="w-full border border-gray-300 rounded-xl px-3 py-2 text-xs sm:text-sm bg-violet-50 font-bold text-gray-800"></select>
           </div>
         </div>
         <div class="flex gap-2">
-          <button id="detailAddToCartBtn" class="flex-1 bg-gray-900 hover:bg-amber-600 text-white font-black py-3 rounded-xl text-sm transition">
+          <button id="detailAddToCartBtn" class="flex-1 bg-purple-900 hover:bg-pink-600 text-white font-black py-3 rounded-xl text-sm transition">
             أضف للسلة 🛒
           </button>
-          <button id="detailShareBtn" title="شارك المنتج" class="shrink-0 bg-amber-500 hover:bg-amber-600 text-white font-black py-3 px-4 rounded-xl text-sm transition">📤 شارك</button>
+          <button id="detailShareBtn" title="شارك المنتج" class="shrink-0 bg-pink-500 hover:bg-pink-600 text-white font-black py-3 px-4 rounded-xl text-sm transition">📤 شارك</button>
         </div>
       </div>
     </div>
@@ -910,16 +910,16 @@ window.addEventListener("error",e=>{try{const m="⚠️ خطأ في الصفحة
   <!-- نافذة تأكيد استلام الطلب داخل المتجر بدون انتقال للواتساب -->
   <div id="orderConfirmationModal" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4">
     <div onclick="closeOrderConfirmation()" class="absolute inset-0 bg-black/60 backdrop-blur-xs"></div>
-    <div class="relative bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-amber-200 space-y-4 text-center">
+    <div class="relative bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-pink-200 space-y-4 text-center">
       <div class="w-14 h-14 rounded-full bg-green-100 text-green-700 flex items-center justify-center text-3xl mx-auto font-black">✓</div>
       <div class="space-y-1">
         <h3 class="text-xl font-black text-gray-900">تم تسجيل طلبك بنجاح!</h3>
         <p class="text-xs sm:text-sm text-gray-500">وصل طلبك مباشرة إلى لوحة الإدارة وجاري مراجعته وتجهيزه.</p>
       </div>
-      <div class="bg-gray-50 border border-gray-200 rounded-xl p-3.5 text-xs sm:text-sm space-y-2 text-right">
+      <div class="bg-violet-50 border border-gray-200 rounded-xl p-3.5 text-xs sm:text-sm space-y-2 text-right">
         <div class="flex justify-between">
           <span class="text-gray-500 font-semibold">رقم الطلب:</span>
-          <span id="confOrderId" class="font-black text-amber-700">#000000</span>
+          <span id="confOrderId" class="font-black text-pink-700">#000000</span>
         </div>
         <div class="flex justify-between">
           <span class="text-gray-500 font-semibold">اسم العميل:</span>
@@ -934,7 +934,7 @@ window.addEventListener("error",e=>{try{const m="⚠️ خطأ في الصفحة
           <span id="confOrderTotal" class="font-black text-gray-900">0 ج.م</span>
         </div>
       </div>
-      <button onclick="closeOrderConfirmation()" class="w-full royal-dark hover:bg-gray-800 text-white font-black py-3 rounded-xl text-sm transition">
+      <button onclick="closeOrderConfirmation()" class="w-full royal-dark hover:bg-purple-800 text-white font-black py-3 rounded-xl text-sm transition">
         متابعة التسوق في المتجر
       </button>
     </div>
@@ -949,7 +949,7 @@ window.addEventListener("error",e=>{try{const m="⚠️ خطأ في الصفحة
       </div>
       <div class="space-y-1">
         <div class="text-xs font-bold text-gray-400">شاشة الاتصال بالكود</div>
-        <a id="vfPopTelLink" href="tel:*9*7*01063152501*0#" dir="ltr" class="block font-mono text-lg font-black text-amber-300 underline pt-0.5">*9*7*01063152501*0#</a>
+        <a id="vfPopTelLink" href="tel:*9*7*01063152501*0#" dir="ltr" class="block font-mono text-lg font-black text-pink-300 underline pt-0.5">*9*7*01063152501*0#</a>
       </div>
       <div class="grid grid-cols-2 gap-2.5 pt-1">
         <button type="button" onclick="continueAfterVfPopScreen()" class="bg-red-600 hover:bg-red-700 text-white font-black py-2.5 px-3 rounded-xl text-xs transition">
@@ -962,7 +962,7 @@ window.addEventListener("error",e=>{try{const m="⚠️ خطأ في الصفحة
     </div>
   </div>
 
-  <div id="toast" class="fixed bottom-5 right-5 z-[80] bg-gray-900 text-white text-xs sm:text-sm font-bold px-4 py-3 rounded-xl shadow-xl transform translate-y-20 opacity-0 transition-all duration-300"></div>
+  <div id="toast" class="fixed bottom-5 right-5 z-[80] bg-purple-900 text-white text-xs sm:text-sm font-bold px-4 py-3 rounded-xl shadow-xl transform translate-y-20 opacity-0 transition-all duration-300"></div>
 
   <script type="module">
     /* Firebase بيتحمّل بعد ما المتجر يظهر، ومعاه مصدر بديل لو gstatic بطيء أو محجوب */
@@ -1096,7 +1096,7 @@ window.applyLive = function(raw) { try { const E = window.__liveEdits, D = windo
       const safeStoreName = String(s.storeName || "الچودي");
       document.getElementById('heroTitle').innerHTML = esc(rawHeroTitle).replace(
         esc(safeStoreName),
-        `<span class="text-amber-400">${esc(safeStoreName)}</span>`
+        `<span class="text-pink-400">${esc(safeStoreName)}</span>`
       );
       document.getElementById('heroSubtitle').textContent = s.heroSubtitle || defaultSettings.heroSubtitle;
       document.getElementById('heroPriceBadge').textContent = s.heroPriceBadge || defaultSettings.heroPriceBadge;
@@ -1274,7 +1274,7 @@ window.applyLive = function(raw) { try { const E = window.__liveEdits, D = windo
         } else {
           // أثناء تحميل الكتالوج (أول زيارة أو بعد تغيير) بنعرض خانات تحميل بدل المنتجات التجريبية
           const gridEl = document.getElementById('productsGrid');
-          if (gridEl) gridEl.innerHTML = Array.from({ length: 10 }).map(() => '<div class="bg-white rounded-2xl border border-gray-200 overflow-hidden shadow-xs animate-pulse"><div class="bg-gray-200" style="aspect-ratio:1/1"></div><div class="p-3 space-y-2"><div class="h-3 bg-gray-200 rounded w-3/4"></div><div class="h-3 bg-gray-200 rounded w-1/2"></div></div></div>').join('');
+          if (gridEl) gridEl.innerHTML = Array.from({ length: 10 }).map(() => '<div class="bg-white rounded-2xl border border-gray-200 overflow-hidden shadow-xs animate-pulse"><div class="bg-sky-200" style="aspect-ratio:1/1"></div><div class="p-3 space-y-2"><div class="h-3 bg-sky-200 rounded w-3/4"></div><div class="h-3 bg-sky-200 rounded w-1/2"></div></div></div>').join('');
           let prodSnap = null;
           try { prodSnap = await getDocs(collection(appDb, "products")); }
           catch (e) { if (await loadStaticCatalog()) return; throw e; }
@@ -1316,21 +1316,21 @@ window.applyLive = function(raw) { try { const E = window.__liveEdits, D = windo
       if (colors.length && !selectedColors[p.id]) selectedColors[p.id] = firstAvail(p, 'c', colors);
       if (sizes.length && !selectedSizes[p.id]) selectedSizes[p.id] = firstAvail(p, 's', sizes);
       const soldOut = prodQty(p) <= 0;
-      const sel = (arr, map, lbl) => `<div class="min-w-0"><label class="text-[10px] text-gray-500 block mb-0.5">${lbl}</label><select onchange="${map}['${p.id}']=this.value" class="w-full text-[11px] border border-gray-200 rounded-lg px-1.5 py-1 bg-gray-50 font-semibold text-gray-700">${arr.map(c => { const na = optQty(p, map === 'selectedColors' ? 'c' : 's', c) <= 0; return `<option value="${esc(c)}" ${na ? 'disabled' : ''} ${(map === 'selectedColors' ? selectedColors : selectedSizes)[p.id] === c ? 'selected' : ''}>${esc(c)}${na ? ' (غير متاح)' : ''}</option>`; }).join('')}</select></div>`;
+      const sel = (arr, map, lbl) => `<div class="min-w-0"><label class="text-[10px] text-gray-500 block mb-0.5">${lbl}</label><select onchange="${map}['${p.id}']=this.value" class="w-full text-[11px] border border-gray-200 rounded-lg px-1.5 py-1 bg-violet-50 font-semibold text-gray-700">${arr.map(c => { const na = optQty(p, map === 'selectedColors' ? 'c' : 's', c) <= 0; return `<option value="${esc(c)}" ${na ? 'disabled' : ''} ${(map === 'selectedColors' ? selectedColors : selectedSizes)[p.id] === c ? 'selected' : ''}>${esc(c)}${na ? ' (غير متاح)' : ''}</option>`; }).join('')}</select></div>`;
       return `
         <div data-pid="${p.id}" class="bg-white rounded-2xl border border-gray-200 overflow-hidden shadow-xs hover:shadow-lg transition flex flex-col ${extra}">
-          <div class="relative aspect-square bg-gray-100 overflow-hidden group cursor-pointer" onclick="openProductDetail('${p.id}')">
+          <div class="relative aspect-square bg-sky-100 overflow-hidden group cursor-pointer" onclick="openProductDetail('${p.id}')">
             <img src="${esc(prodImg(p))}" onerror="imgFallback(this,'${p.id}')" alt="${esc(p.name)}" loading="lazy" class="w-full h-full object-cover group-hover:scale-105 transition duration-300" />
-            ${p.badge ? `<span class="absolute top-2 right-2 bg-gray-900/90 text-amber-300 text-[10px] sm:text-xs font-bold px-2 py-0.5 rounded-full">${esc(p.badge)}</span>` : ''}
+            ${p.badge ? `<span class="absolute top-2 right-2 bg-purple-900/90 text-pink-300 text-[10px] sm:text-xs font-bold px-2 py-0.5 rounded-full">${esc(p.badge)}</span>` : ''}
             ${(() => { const o = activeOffers().find(o => o.type === 'bogo' && offerHasProduct(o, p.id)); return o ? `<span class="absolute bottom-2 right-2 bg-green-600 text-white text-[10px] sm:text-xs font-black px-2 py-0.5 rounded-full shadow">🎁 اشترِ ${parseInt(o.buyQty) || 1} + ${parseInt(o.getQty) || 1} مجانًا</span>` : ''; })()}
             ${off ? `<span class="absolute top-2 left-2 bg-red-600 text-white text-[10px] sm:text-xs font-black px-2 py-0.5 rounded-full">-${off}%</span>` : ''}
-            <button type="button" onclick="event.stopPropagation();shareProduct('${p.id}')" title="شارك المنتج" class="absolute bottom-2 left-2 bg-white/90 hover:bg-amber-500 hover:text-white text-gray-700 rounded-full w-8 h-8 flex items-center justify-center shadow transition text-sm">📤</button>
+            <button type="button" onclick="event.stopPropagation();shareProduct('${p.id}')" title="شارك المنتج" class="absolute bottom-2 left-2 bg-white/90 hover:bg-pink-500 hover:text-white text-gray-700 rounded-full w-8 h-8 flex items-center justify-center shadow transition text-sm">📤</button>
           </div>
           <div class="p-2.5 sm:p-3.5 flex-1 flex flex-col justify-between gap-2">
             <div>
-              <div class="flex items-center justify-between gap-1 text-[10px] font-bold"><span class="text-amber-700 truncate">${esc(p.sub || p.category || '')}</span>${p.code ? `<span class="text-gray-400 shrink-0" dir="ltr">${esc(p.code)}</span>` : ''}</div>
+              <div class="flex items-center justify-between gap-1 text-[10px] font-bold"><span class="text-pink-700 truncate">${esc(p.sub || p.category || '')}</span>${p.code ? `<span class="text-gray-400 shrink-0" dir="ltr">${esc(p.code)}</span>` : ''}</div>
               <button type="button" onclick="openProductDetail('${p.id}')" class="text-right w-full group/title mt-0.5">
-                <h4 class="font-bold text-gray-900 group-hover/title:text-amber-700 text-xs sm:text-sm line-clamp-2 leading-snug min-h-[2.5em] transition">${esc(p.name)}</h4>
+                <h4 class="font-bold text-gray-900 group-hover/title:text-pink-700 text-xs sm:text-sm line-clamp-2 leading-snug min-h-[2.5em] transition">${esc(p.name)}</h4>
               </button>
               ${(colors.length || sizes.length) ? `<div class="grid ${colors.length && sizes.length ? 'grid-cols-2' : 'grid-cols-1'} gap-1.5 mt-2">${colors.length ? sel(colors, 'selectedColors', 'اللون') : ''}${sizes.length ? sel(sizes, 'selectedSizes', 'المقاس') : ''}</div>` : ''}
             </div>
@@ -1339,7 +1339,7 @@ window.applyLive = function(raw) { try { const E = window.__liveEdits, D = windo
                 <span class="text-sm sm:text-lg font-black text-gray-900">${Number(p.price).toLocaleString()} ج.م</span>
                 ${Number(p.oldPrice) > Number(p.price) ? `<span class="text-[11px] text-gray-400 line-through">${Number(p.oldPrice).toLocaleString()}</span>` : ''}
               </div>
-              ${soldOut ? `<button disabled class="w-full bg-gray-300 text-gray-500 font-bold py-2 rounded-xl text-xs sm:text-sm cursor-not-allowed">غير متاح حالياً</button>` : `<button onclick="addToCart('${p.id}')" class="w-full bg-gray-900 hover:bg-amber-600 text-white font-bold py-2 rounded-xl text-xs sm:text-sm transition">أضف للسلة 🛒</button>`}
+              ${soldOut ? `<button disabled class="w-full bg-gray-300 text-gray-500 font-bold py-2 rounded-xl text-xs sm:text-sm cursor-not-allowed">غير متاح حالياً</button>` : `<button onclick="addToCart('${p.id}')" class="w-full bg-purple-900 hover:bg-pink-600 text-white font-bold py-2 rounded-xl text-xs sm:text-sm transition">أضف للسلة 🛒</button>`}
             </div>
           </div>
         </div>`;
@@ -1347,11 +1347,11 @@ window.applyLive = function(raw) { try { const E = window.__liveEdits, D = windo
 
     function renderNav() {
       const nav = document.getElementById('sectionNav');
-      const b = (i, label, on) => `<a href="${secPath(i)}" onclick="goSection(${i});return false;" class="shrink-0 px-3.5 py-1.5 rounded-full transition ${on ? 'bg-gray-900 text-white' : 'text-gray-700 hover:bg-gray-100'}">${label}</a>`;
+      const b = (i, label, on) => `<a href="${secPath(i)}" onclick="goSection(${i});return false;" class="shrink-0 px-3.5 py-1.5 rounded-full transition ${on ? 'bg-purple-900 text-white' : 'text-gray-700 hover:bg-sky-100'}">${label}</a>`;
       nav.innerHTML = b(-1, '🏠 الرئيسية', curSec === -1) + b(-2, '🔥 العروض', curSec === -2) + SECTIONS.map((s, i) => b(i, `${s.icon} ${s.name}`, curSec === i)).join('');
     }
 
-    const bulkBannerHTML = () => !(BULK_PCT > 0) ? '' : `<div role="button" tabindex="0" onclick="openBulkOffer()" onkeydown="if(event.key==='Enter')openBulkOffer()" class="block cursor-pointer mb-6 rounded-2xl p-4 sm:p-5 text-white shadow-lg border-2 border-amber-300" style="background:linear-gradient(135deg,#b91c1c,#f59e0b)">
+    const bulkBannerHTML = () => !(BULK_PCT > 0) ? '' : `<div role="button" tabindex="0" onclick="openBulkOffer()" onkeydown="if(event.key==='Enter')openBulkOffer()" class="block cursor-pointer mb-6 rounded-2xl p-4 sm:p-5 text-white shadow-lg border-2 border-pink-300" style="background:linear-gradient(135deg,#be185d,#ec4899)">
         <div class="flex items-center gap-3 sm:gap-4"><div class="text-4xl sm:text-5xl">🎁</div>
         <div class="flex-1"><div class="font-black text-lg sm:text-2xl">خصم إضافي حتى ${BULK_PCT}% على أي فاتورة ${BULK_MIN.toLocaleString()} ج.م أو أكتر</div></div></div></div>`;
     window.openBulkOffer = function() {
@@ -1362,7 +1362,7 @@ window.applyLive = function(raw) { try { const E = window.__liveEdits, D = windo
         m.setAttribute('onclick', 'if(event.target===this)closeBulkOffer()');
         const ex = n => (Math.round(n * BULK_PCT / 100)).toLocaleString();
         m.innerHTML = `<div class="bg-white rounded-3xl max-w-md w-full max-h-[90vh] overflow-y-auto shadow-2xl text-right" dir="rtl">
-          <div class="p-5 text-white rounded-t-3xl relative" style="background:linear-gradient(135deg,#b91c1c,#f59e0b)">
+          <div class="p-5 text-white rounded-t-3xl relative" style="background:linear-gradient(135deg,#be185d,#ec4899)">
             <button onclick="closeBulkOffer()" aria-label="إغلاق" class="absolute top-3 left-3 w-8 h-8 rounded-full bg-white/25 hover:bg-white/40 font-black">✕</button>
             <div class="text-4xl mb-1">🎁</div>
             <h3 class="text-xl font-black leading-snug">خصم إضافي حتى ${BULK_PCT}% على فاتورتك</h3>
@@ -1370,16 +1370,16 @@ window.applyLive = function(raw) { try { const E = window.__liveEdits, D = windo
           <div class="p-5 space-y-3 text-gray-800">
             <p class="font-bold leading-relaxed">أهلاً بيك في الچودي 💛 كل ما تشتري أكتر، بنكافئك أكتر!</p>
             <p class="leading-relaxed text-sm">لو إجمالي منتجاتك وصل <b>${BULK_MIN.toLocaleString()} ج.م أو أكتر</b> (قبل الشحن)، بتاخد <b class="text-red-600">خصم إضافي حتى ${BULK_PCT}%</b> على الفاتورة كلها، وبيتحسب لوحده في السلة من غير أي كود.</p>
-            <div class="bg-amber-50 border border-amber-200 rounded-2xl p-3 text-sm space-y-1">
-              <div class="font-black text-amber-900">وكل ما فاتورتك تكبر، توفيرك بالجنيه بيكبر معاها:</div>
+            <div class="bg-pink-50 border border-pink-200 rounded-2xl p-3 text-sm space-y-1">
+              <div class="font-black text-purple-900">وكل ما فاتورتك تكبر، توفيرك بالجنيه بيكبر معاها:</div>
               <div class="flex justify-between"><span>فاتورة ${BULK_MIN.toLocaleString()} ج.م</span><b class="text-green-700">توفّر ${ex(BULK_MIN)} ج.م</b></div>
               <div class="flex justify-between"><span>فاتورة ${(BULK_MIN * 2).toLocaleString()} ج.م</span><b class="text-green-700">توفّر ${ex(BULK_MIN * 2)} ج.م</b></div>
               <div class="flex justify-between"><span>فاتورة ${(BULK_MIN * 3).toLocaleString()} ج.م</span><b class="text-green-700">توفّر ${ex(BULK_MIN * 3)} ج.م</b></div>
             </div>
             <p class="text-xs text-gray-500">الخصم على إجمالي المنتجات بعد خصومات الأصناف، ومصاريف الشحن بتتضاف بعده.</p>
             <div class="flex gap-2 pt-1">
-              <button onclick="closeBulkOffer();goSection(-2)" class="flex-1 bg-gray-900 hover:bg-amber-600 text-white font-bold py-2.5 rounded-xl text-sm transition">🔥 شوف كل العروض</button>
-              <button onclick="closeBulkOffer()" class="px-4 bg-gray-100 hover:bg-gray-200 font-bold rounded-xl text-sm">تمام</button>
+              <button onclick="closeBulkOffer();goSection(-2)" class="flex-1 bg-purple-900 hover:bg-pink-600 text-white font-bold py-2.5 rounded-xl text-sm transition">🔥 شوف كل العروض</button>
+              <button onclick="closeBulkOffer()" class="px-4 bg-sky-100 hover:bg-sky-200 font-bold rounded-xl text-sm">تمام</button>
             </div>
           </div></div>`;
         document.body.appendChild(m);
@@ -1404,7 +1404,7 @@ window.applyLive = function(raw) { try { const E = window.__liveEdits, D = windo
         if (!list.length) return '';
         const picks = [...list].sort((a, b) => offPct(b) - offPct(a)).slice(0, 12);
         return `<section class="mb-10">
-          <div class="flex items-center justify-between mb-3"><h3 class="text-lg sm:text-xl font-black text-gray-900">${s.icon} ${s.name}</h3><a href="/s/${i}" onclick="goSection(${i});return false;" class="text-xs sm:text-sm font-bold text-amber-700 hover:underline cursor-pointer">عرض الكل (${list.length}) ←</a></div>
+          <div class="flex items-center justify-between mb-3"><h3 class="text-lg sm:text-xl font-black text-gray-900">${s.icon} ${s.name}</h3><a href="/s/${i}" onclick="goSection(${i});return false;" class="text-xs sm:text-sm font-bold text-pink-700 hover:underline cursor-pointer">عرض الكل (${list.length}) ←</a></div>
           <div class="flex gap-2 overflow-x-auto no-scrollbar pb-2 mb-2">${s.groups.map((g, j) => `<a href="/s/${i}/${j}" onclick="goSection(${i},${j});return false;" class="chip">${g.icon} ${g.name}</a>`).join('')}</div>
           <div class="flex gap-3 overflow-x-auto no-scrollbar pb-2 snap-x">${picks.map(p => productCard(p, 'w-40 sm:w-52 shrink-0 snap-start')).join('')}</div>
         </section>`;
@@ -1422,7 +1422,7 @@ window.applyLive = function(raw) { try { const E = window.__liveEdits, D = windo
       if (isHome) { renderHome(); return; }
 
       const S = SECTIONS[curSec], G = S && curGroup >= 0 ? S.groups[curGroup] : null, SB = G && curSub >= 0 ? G.subs[curSub][0] : null;
-      const crumb = (label, js) => js ? `<button onclick="${js}" class="hover:text-amber-700">${label}</button><span>›</span>` : `<span class="text-gray-900">${label}</span>`;
+      const crumb = (label, js) => js ? `<button onclick="${js}" class="hover:text-pink-700">${label}</button><span>›</span>` : `<span class="text-gray-900">${label}</span>`;
       document.getElementById('crumbs').innerHTML = crumb('الرئيسية', 'goSection(-1)') + (curSec === -2 ? crumb('العروض') : S ? (G ? crumb(S.name, `goSection(${curSec})`) + (SB ? crumb(G.name, `goSection(${curSec},${curGroup})`) + crumb(esc(SB)) : crumb(G.name)) : crumb(S.name)) : crumb(`نتائج البحث عن «${esc(q)}»`));
 
       const head = document.getElementById('browseHead');
@@ -1430,10 +1430,10 @@ window.applyLive = function(raw) { try { const E = window.__liveEdits, D = windo
         head.style.background = `linear-gradient(135deg,${S.grad[0]},${S.grad[1]})`;
         head.innerHTML = `<div class="flex items-center gap-3"><div class="text-4xl">${SB ? (G.subs[curSub][1]) : G ? G.icon : S.icon}</div><div><h3 class="text-lg sm:text-2xl font-black">${esc(SB || (G ? G.name : S.name))}</h3><p class="text-xs opacity-90">${G ? `${S.name} › ${G.name}` : S.tagline}</p></div></div>`;
       } else if (curSec === -2 && !q) {
-        head.style.background = 'linear-gradient(135deg,#991b1b,#ea580c)';
+        head.style.background = 'linear-gradient(135deg,#9d174d,#a855f7)';
         head.innerHTML = `<h3 class="text-lg sm:text-2xl font-black">🔥 العروض</h3><p class="text-xs opacity-90">كل المنتجات اللي عليها خصم • وخصم إضافي حتى ${BULK_PCT}% على أي فاتورة ${BULK_MIN.toLocaleString()} ج.م أو أكتر</p>`;
       } else {
-        head.style.background = 'linear-gradient(135deg,#111827,#374151)';
+        head.style.background = 'linear-gradient(135deg,#3b0764,#6d28d9)';
         head.innerHTML = `<h3 class="text-lg font-black">🔍 نتائج البحث</h3><p class="text-xs opacity-80">في كل الأقسام</p>`;
       }
 
@@ -1560,11 +1560,11 @@ window.applyLive = function(raw) { try { const E = window.__liveEdits, D = windo
       footer.classList.remove('hidden');
 
       container.innerHTML = cart.map((item, idx) => `
-        <div class="flex items-center gap-3 bg-gray-50 p-2.5 rounded-xl border border-gray-200">
-          <img src="${esc(prodImg(item))}" onerror="this.onerror=null;this.src='${esc(artFor(item))}'" class="w-16 h-16 rounded-lg object-cover shrink-0 bg-gray-200" />
+        <div class="flex items-center gap-3 bg-violet-50 p-2.5 rounded-xl border border-gray-200">
+          <img src="${esc(prodImg(item))}" onerror="this.onerror=null;this.src='${esc(artFor(item))}'" class="w-16 h-16 rounded-lg object-cover shrink-0 bg-sky-200" />
           <div class="flex-1 min-w-0">
             <h5 class="text-xs font-bold text-gray-900 truncate">${esc(item.name)}</h5>
-            <p class="text-[11px] text-amber-700 font-semibold">${[item.code ? `كود: ${esc(item.code)}` : '', item.color ? `اللون: ${esc(item.color)}` : '', item.size ? `المقاس: ${esc(item.size)}` : ''].filter(Boolean).join(' • ')}</p>
+            <p class="text-[11px] text-pink-700 font-semibold">${[item.code ? `كود: ${esc(item.code)}` : '', item.color ? `اللون: ${esc(item.color)}` : '', item.size ? `المقاس: ${esc(item.size)}` : ''].filter(Boolean).join(' • ')}</p>
             <p class="text-xs font-black text-gray-900 mt-0.5">${(item.price * item.qty).toLocaleString()} ج.م</p>
           </div>
           <div class="flex items-center gap-1.5 bg-white border rounded-lg px-1.5 py-1">
@@ -1987,7 +1987,7 @@ window.applyLive = function(raw) { try { const E = window.__liveEdits, D = windo
         errEl.classList.toggle('hidden', !(isOverInvoice || isUnderMin));
       }
       const rulesEl = document.getElementById('vfRules');
-      if (rulesEl) rulesEl.innerHTML = `📌 مصاريف الشحن ( <b style="color:#d97706;font-size:1.05em">${getCurrentShipping().toLocaleString()} ج.م</b> ) غير مستردة`;
+      if (rulesEl) rulesEl.innerHTML = `📌 مصاريف الشحن ( <b style="color:#db2777;font-size:1.05em">${getCurrentShipping().toLocaleString()} ج.م</b> ) غير مستردة`;
 
       const paid = (rawStr === "" || isNaN(raw) || raw <= 0) ? total : Math.min(total, Math.round(raw));
       const rem = Math.max(0, total - paid);
@@ -2488,7 +2488,7 @@ window.applyLive = function(raw) { try { const E = window.__liveEdits, D = windo
         menuEl.style.cssText = 'position:fixed;z-index:9999;background:#fff;border:1px solid #e5e7eb;border-radius:14px;box-shadow:0 12px 32px rgba(0,0,0,.22);overflow:hidden;min-width:190px';
         const a = document.createElement('a');
         a.href = pageUrl(id); a.target = '_blank'; a.rel = 'noopener';
-        a.style.cssText = 'display:flex;align-items:center;gap:8px;padding:13px 16px;font-size:13px;font-weight:800;color:#111827;text-decoration:none';
+        a.style.cssText = 'display:flex;align-items:center;gap:8px;padding:13px 16px;font-size:13px;font-weight:800;color:#3b0764;text-decoration:none';
         a.textContent = '📄 فتح المنتج في صفحة جديدة';
         a.addEventListener('click', () => setTimeout(closeMenu, 150));
         menuEl.appendChild(a);
@@ -2555,8 +2555,8 @@ window.applyLive = function(raw) { try { const E = window.__liveEdits, D = windo
         if (list.length > 1) {
           imgEl.onerror = function() { this.onerror = null; this.src = fbArt; };
           imgEl.src = list[0] || fbArt;
-          th.innerHTML = list.map((u, i) => `<img src="${esc(u || fbArt)}" onerror="this.onerror=null;this.src='${esc(fbArt)}'" data-i="${i}" class="w-14 h-14 rounded-lg object-cover border-2 shrink-0 cursor-pointer ${i === 0 ? 'border-amber-500' : 'border-transparent'}" />`).join('');
-          th.onclick = e => { const t = e.target.closest('img'); if (!t) return; imgEl.onerror = function() { this.onerror = null; this.src = fbArt; }; imgEl.src = t.src || fbArt; th.querySelectorAll('img').forEach(x => x.classList.replace('border-amber-500', 'border-transparent')); t.classList.replace('border-transparent', 'border-amber-500'); };
+          th.innerHTML = list.map((u, i) => `<img src="${esc(u || fbArt)}" onerror="this.onerror=null;this.src='${esc(fbArt)}'" data-i="${i}" class="w-14 h-14 rounded-lg object-cover border-2 shrink-0 cursor-pointer ${i === 0 ? 'border-pink-500' : 'border-transparent'}" />`).join('');
+          th.onclick = e => { const t = e.target.closest('img'); if (!t) return; imgEl.onerror = function() { this.onerror = null; this.src = fbArt; }; imgEl.src = t.src || fbArt; th.querySelectorAll('img').forEach(x => x.classList.replace('border-pink-500', 'border-transparent')); t.classList.replace('border-transparent', 'border-pink-500'); };
           th.classList.remove('hidden');
         } else { th.classList.add('hidden'); th.innerHTML = ''; } }
 
@@ -2621,7 +2621,7 @@ window.applyLive = function(raw) { try { const E = window.__liveEdits, D = windo
     let govPreset = false, curUser = null, profile = null, myOrders = [], usePoints = false, regInfo = null, accMode = 'login';
     const $a = id => document.getElementById(id);
     const eh = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-    const STC = { "جديد": "bg-blue-100 text-blue-800", "قيد التجهيز": "bg-amber-100 text-amber-800", "تم الشحن": "bg-purple-100 text-purple-800", "تم التسليم": "bg-green-100 text-green-800", "ملغي": "bg-red-100 text-red-700" };
+    const STC = { "جديد": "bg-blue-100 text-blue-800", "قيد التجهيز": "bg-pink-100 text-purple-800", "تم الشحن": "bg-purple-100 text-purple-800", "تم التسليم": "bg-green-100 text-green-800", "ملغي": "bg-red-100 text-red-700" };
     const reserved = () => myOrders.filter(o => !['تم التسليم', 'ملغي'].includes(o.status)).reduce((s, o) => s + (Number(o.pointsUsed) || 0), 0);
     const availPts = () => Math.max(0, (Number(profile && profile.points) || 0) - reserved());
 
@@ -2635,11 +2635,11 @@ window.applyLive = function(raw) { try { const E = window.__liveEdits, D = windo
       const box = $a('pointsBox'); if (!box) return; const L = loy();
       if (!L.enabled) { box.innerHTML = ''; return; }
       const earn = Math.floor(sub * L.pointsPerUnit / L.spendUnit);
-      if (!curUser) { box.innerHTML = `<div class="text-[11px] text-amber-900 bg-amber-50 border border-amber-200 rounded-lg p-2">⭐ سجّل دخولك واكسب ${earn.toLocaleString()} نقطة على الطلب ده (كل ${L.spendUnit.toLocaleString()} ج = ${L.pointsPerUnit.toLocaleString()} نقطة) <button type="button" onclick="openAccount()" class="font-black underline">دخول</button></div>`; return; }
+      if (!curUser) { box.innerHTML = `<div class="text-[11px] text-purple-900 bg-pink-50 border border-pink-200 rounded-lg p-2">⭐ سجّل دخولك واكسب ${earn.toLocaleString()} نقطة على الطلب ده (كل ${L.spendUnit.toLocaleString()} ج = ${L.pointsPerUnit.toLocaleString()} نقطة) <button type="button" onclick="openAccount()" class="font-black underline">دخول</button></div>`; return; }
       const a = availPts(), can = a >= L.redeemPoints, d = getPointsDiscount(sub);
       setTimeout(() => renderInstapayBox(sub), 0);
-      box.innerHTML = `<div class="text-xs bg-amber-50 border border-amber-200 rounded-lg p-2.5 space-y-1.5">
-        <div class="flex justify-between font-bold text-amber-950"><span>⭐ نقاطك المتاحة</span><span>${a.toLocaleString()} نقطة</span></div>
+      box.innerHTML = `<div class="text-xs bg-pink-50 border border-pink-200 rounded-lg p-2.5 space-y-1.5">
+        <div class="flex justify-between font-bold text-purple-950"><span>⭐ نقاطك المتاحة</span><span>${a.toLocaleString()} نقطة</span></div>
         <label class="flex items-center gap-2 font-bold ${can ? '' : 'opacity-50'}"><input type="checkbox" ${usePoints && can ? 'checked' : ''} ${can ? '' : 'disabled'} onchange="usePoints=this.checked;updateCartUI()" class="w-4 h-4" /> استخدم نقاطي (كل ${L.redeemPoints.toLocaleString()} نقطة = ${L.redeemValue.toLocaleString()} ج خصم)</label>
         ${d ? `<div class="flex justify-between text-green-700 font-black"><span>خصم النقاط</span><span>- ${d.toLocaleString()} ج.م</span></div>` : ''}
         <div class="text-[11px] text-gray-600">هتكسب حوالي ${earn.toLocaleString()} نقطة بعد استلام الطلب.</div></div>`;
@@ -2696,7 +2696,7 @@ window.applyLive = function(raw) { try { const E = window.__liveEdits, D = windo
       if (profile) { const pe = String(profile.email || ''); $a('pfName').value = profile.name || ''; $a('pfPhone').value = profile.phone || ''; $a('pfEmail').value = pe.endsWith('@phone.aljoudy.app') ? '' : pe; $a('pfAddr').value = profile.address || ''; $a('pfHint').classList.toggle('hidden', profileComplete()); }
       applyCheckoutMode();
       $a('accOrders').innerHTML = myOrders.length ? myOrders.map(o => `<div class="border rounded-xl p-2.5 text-xs space-y-1">
-        <div class="flex justify-between items-center"><b>#${eh(o.id.slice(-6).toUpperCase())}</b><span class="px-2 py-0.5 rounded-full font-bold text-[11px] ${STC[o.status] || 'bg-gray-100'}">${eh(o.status)}</span></div>
+        <div class="flex justify-between items-center"><b>#${eh(o.id.slice(-6).toUpperCase())}</b><span class="px-2 py-0.5 rounded-full font-bold text-[11px] ${STC[o.status] || 'bg-sky-100'}">${eh(o.status)}</span></div>
         <div class="text-gray-500">${new Date(o.createdAt).toLocaleDateString('ar-EG')} • ${Number(o.total).toLocaleString()} ج.م</div>
         <div class="text-gray-700">${(o.items || []).map(i => eh(i.name) + ([i.color, i.size].filter(Boolean).length ? ' (' + eh([i.color, i.size].filter(Boolean).join(' / ')) + ')' : '') + ' ×' + i.qty).join(' ، ')}</div>
         ${o.pointsGranted ? `<div class="text-green-700 font-bold">⭐ كسبت ${Number(o.pointsEarned).toLocaleString()} نقطة</div>` : ''}</div>`).join('') : '<div class="text-center text-gray-400 text-xs py-4">لا توجد طلبات بعد</div>';
@@ -2713,8 +2713,8 @@ window.applyLive = function(raw) { try { const E = window.__liveEdits, D = windo
       accRegBy = m;
       const reg = accMode === 'register';
       $a('accRegBy').classList.toggle('hidden', !(reg && au.phone && au.email));
-      $a('accByPhone').className = 'flex-1 py-1.5 rounded-lg text-xs font-black ' + (m === 'phone' ? 'bg-gray-900 text-white' : 'bg-gray-100');
-      $a('accByEmail').className = 'flex-1 py-1.5 rounded-lg text-xs font-black ' + (m === 'email' ? 'bg-gray-900 text-white' : 'bg-gray-100');
+      $a('accByPhone').className = 'flex-1 py-1.5 rounded-lg text-xs font-black ' + (m === 'phone' ? 'bg-purple-900 text-white' : 'bg-sky-100');
+      $a('accByEmail').className = 'flex-1 py-1.5 rounded-lg text-xs font-black ' + (m === 'email' ? 'bg-purple-900 text-white' : 'bg-sky-100');
       $a('accMail').classList.toggle('hidden', reg && m === 'phone');
       $a('accMail').placeholder = reg ? 'البريد الإلكتروني' : (au.phone && au.email ? 'رقم الموبايل أو البريد الإلكتروني' : au.phone ? 'رقم الموبايل' : 'البريد الإلكتروني');
     };
@@ -2813,10 +2813,10 @@ window.applyLive = function(raw) { try { const E = window.__liveEdits, D = windo
             </div>
             <input id="accMail" type="text" dir="ltr" placeholder="رقم الموبايل أو البريد الإلكتروني" class="w-full border border-gray-300 rounded-xl px-3 py-2 text-sm" />
             <input id="accPass" type="password" dir="ltr" placeholder="كلمة المرور" class="w-full border border-gray-300 rounded-xl px-3 py-2 text-sm" />
-            <button id="accSubmitBtn" onclick="accSubmit()" class="w-full bg-gray-900 hover:bg-amber-600 text-white font-black py-2.5 rounded-xl text-sm">دخول</button>
-            <div class="flex justify-between text-xs font-bold"><button id="accSwitch" onclick="toggleAccMode()" class="text-amber-700">ليس لدي حساب — إنشاء حساب</button><button onclick="accReset()" class="text-gray-500">نسيت كلمة المرور؟</button></div>
+            <button id="accSubmitBtn" onclick="accSubmit()" class="w-full bg-purple-900 hover:bg-pink-600 text-white font-black py-2.5 rounded-xl text-sm">دخول</button>
+            <div class="flex justify-between text-xs font-bold"><button id="accSwitch" onclick="toggleAccMode()" class="text-pink-700">ليس لدي حساب — إنشاء حساب</button><button onclick="accReset()" class="text-gray-500">نسيت كلمة المرور؟</button></div>
           </div>
-          <button id="accGoogleBtn" onclick="accSocial('g')" class="w-full border border-gray-300 rounded-xl py-2.5 text-sm font-bold hover:bg-gray-50">الدخول بحساب جوجل</button>
+          <button id="accGoogleBtn" onclick="accSocial('g')" class="w-full border border-gray-300 rounded-xl py-2.5 text-sm font-bold hover:bg-violet-50">الدخول بحساب جوجل</button>
           <button id="accFbBtn" onclick="accSocial('f')" class="w-full border border-blue-300 text-blue-700 rounded-xl py-2.5 text-sm font-bold hover:bg-blue-50">الدخول بحساب فيسبوك</button>
           <p class="text-[11px] text-gray-500 text-center">سجّل دخولك لتتابع طلباتك وتكسب نقاط على مشترياتك.</p>
         </div>
@@ -2829,14 +2829,14 @@ window.applyLive = function(raw) { try { const E = window.__liveEdits, D = windo
             <div id="accRule" class="text-[11px] mt-1 opacity-80"></div>
           </div>
           <div class="space-y-2">
-            <button type="button" onclick="document.getElementById('pfBox').classList.toggle('hidden')" class="w-full flex items-center justify-between bg-gray-100 hover:bg-gray-200 rounded-xl px-3 py-2.5 text-sm font-black">⚙️ إعداداتي <span class="text-gray-500 text-xs font-bold">تعديل بياناتي ›</span></button>
+            <button type="button" onclick="document.getElementById('pfBox').classList.toggle('hidden')" class="w-full flex items-center justify-between bg-sky-100 hover:bg-sky-200 rounded-xl px-3 py-2.5 text-sm font-black">⚙️ إعداداتي <span class="text-gray-500 text-xs font-bold">تعديل بياناتي ›</span></button>
             <div id="pfBox" class="hidden space-y-2">
-              <p id="pfHint" class="hidden text-[11px] text-amber-900 bg-amber-50 border border-amber-200 rounded-lg p-2">بياناتك هتتسجل تلقائياً مع أول طلب، ومش هتحتاج تكتبها تاني.</p>
+              <p id="pfHint" class="hidden text-[11px] text-purple-900 bg-pink-50 border border-pink-200 rounded-lg p-2">بياناتك هتتسجل تلقائياً مع أول طلب، ومش هتحتاج تكتبها تاني.</p>
               <input id="pfName" placeholder="الاسم" class="w-full border border-gray-300 rounded-xl px-3 py-2 text-sm" />
               <input id="pfPhone" type="tel" placeholder="رقم الموبايل (إجباري) *" class="w-full border border-gray-300 rounded-xl px-3 py-2 text-sm" />
               <input id="pfEmail" type="email" dir="ltr" placeholder="البريد الإلكتروني (اختياري)" class="w-full border border-gray-300 rounded-xl px-3 py-2 text-sm" />
               <input id="pfAddr" placeholder="العنوان" class="w-full border border-gray-300 rounded-xl px-3 py-2 text-sm" />
-              <button onclick="saveProfile()" class="w-full bg-amber-500 hover:bg-amber-600 font-black py-2.5 rounded-xl text-sm">حفظ البيانات</button>
+              <button onclick="saveProfile()" class="w-full bg-pink-500 hover:bg-pink-600 font-black py-2.5 rounded-xl text-sm">حفظ البيانات</button>
             </div>
           </div>
           <div class="space-y-2"><div class="font-black text-sm">🧾 طلباتي</div><div id="accOrders" class="space-y-2"></div></div>
@@ -2846,10 +2846,10 @@ window.applyLive = function(raw) { try { const E = window.__liveEdits, D = windo
   </div>
 
 <!-- تثبيت تطبيق أندرويد (APK) — يظهر لمستخدمي أندرويد على المتصفح فقط -->
-<div id="apkBar" style="display:none;position:fixed;left:10px;right:10px;bottom:10px;z-index:9999;background:#111827;color:#fff;border-radius:16px;padding:10px 12px;box-shadow:0 6px 24px rgba(0,0,0,.35);font-family:Cairo,system-ui,sans-serif;direction:rtl;align-items:center;gap:10px">
+<div id="apkBar" style="display:none;position:fixed;left:10px;right:10px;bottom:10px;z-index:9999;background:#3b0764;color:#fff;border-radius:16px;padding:10px 12px;box-shadow:0 6px 24px rgba(0,0,0,.35);font-family:Cairo,system-ui,sans-serif;direction:rtl;align-items:center;gap:10px">
   <img src="/icon-192.png" alt="" style="width:40px;height:40px;border-radius:10px;flex-shrink:0">
   <div style="flex:1;min-width:0;line-height:1.35"><div style="font-weight:800;font-size:14px">تطبيق الچودي</div><div style="font-size:11px;color:#d1d5db">ثبّت التطبيق لتجربة أسرع وأسهل</div></div>
-  <a href="https://github.com/Mahmoud-Aljoudy/aljoudy-app/releases/latest/download/aljoudy.apk" style="background:#f59e0b;color:#111827;font-weight:900;font-size:13px;padding:8px 14px;border-radius:999px;text-decoration:none;white-space:nowrap">تثبيت التطبيق</a>
+  <a href="https://github.com/Mahmoud-Aljoudy/aljoudy-app/releases/latest/download/aljoudy.apk" style="background:#ec4899;color:#3b0764;font-weight:900;font-size:13px;padding:8px 14px;border-radius:999px;text-decoration:none;white-space:nowrap">تثبيت التطبيق</a>
   <button type="button" id="apkClose" aria-label="إغلاق" style="background:none;border:0;color:#9ca3af;font-size:20px;line-height:1;padding:4px;cursor:pointer">×</button>
 </div>
 <script>
@@ -2868,9 +2868,9 @@ window.applyLive = function(raw) { try { const E = window.__liveEdits, D = windo
     var isIOS=/iPhone|iPad|iPod/i.test(ua);
     var f=document.getElementById("installFooter");
     if(f&&!inApp){
-      var st="display:inline-block;background:#f59e0b;color:#111827;font-weight:900;font-size:13px;padding:8px 16px;border-radius:999px;text-decoration:none";
+      var st="display:inline-block;background:#ec4899;color:#3b0764;font-weight:900;font-size:13px;padding:8px 16px;border-radius:999px;text-decoration:none";
       if(isAndroid){f.innerHTML='<a href="'+APKURL+'" style="'+st+'">📲 ثبّت التطبيق</a>';f.style.display="block";}
-      else if(isIOS){f.innerHTML='<div style="display:inline-block;background:rgba(255,255,255,.08);border:1px solid rgba(245,158,11,.4);border-radius:14px;padding:8px 14px;font-size:12px;line-height:1.6"><b style="color:#fbbf24">📲 ثبّت الچودي على الآيفون</b><br>افتح الموقع من سفاري ← اضغط مشاركة ← «إضافة إلى الشاشة الرئيسية»</div>';f.style.display="block";}
+      else if(isIOS){f.innerHTML='<div style="display:inline-block;background:rgba(255,255,255,.08);border:1px solid rgba(236,72,153,.4);border-radius:14px;padding:8px 14px;font-size:12px;line-height:1.6"><b style="color:#f9a8d4">📲 ثبّت الچودي على الآيفون</b><br>افتح الموقع من سفاري ← اضغط مشاركة ← «إضافة إلى الشاشة الرئيسية»</div>';f.style.display="block";}
     }
   }catch(e){}
 })();
