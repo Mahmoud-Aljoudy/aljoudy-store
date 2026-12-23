@@ -9,3 +9,4 @@
 .store-visitor-choice button:hover { background: #efdcf5; }
 .store-visitor-choice button:focus-visible, #storeVisitorPrefs:focus-visible { outline: 2px solid #8b3da2; outline-offset: 3px; }
 #storeVisitorPrefs { border: 0; background: transparent; color: #ffd6ec; padding: 8px 12px; font: inherit; cursor: pointer; }
+.store-visitor-choice-actions { flex-wrap: wrap; max-width: 100%; }
