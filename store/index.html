@@ -2936,14 +2936,14 @@ window.applyLive = function(raw) { try { const E = window.__liveEdits, D = windo
     o.connect(g); o2.connect(g); g.connect(ctx.destination); o.start(t); o2.start(t); o.stop(t+1); o2.stop(t+1);
   }
   function tick(){
-    if(Date.now()>=EXP){stop();return;}
+    if(Date.now()>=EXP){stop();document.documentElement.classList.add('ny-off');return;}
     while(next<ctx.currentTime+0.4){ var n=M[step%M.length]; if(n) bell(N[n],next); step++; next+=DUR; }
   }
   function start(){
     var AC=window.AudioContext||window.webkitAudioContext; if(!AC) return;
     ctx=new AC(); if(ctx.resume) ctx.resume();
-    step=0; next=ctx.currentTime+0.05; timer=setInterval(tick,100); tick();
     btn.setAttribute('aria-pressed','true'); btn.setAttribute('aria-label','إيقاف موسيقى رأس السنة');
+    step=0; next=ctx.currentTime+0.05; timer=setInterval(tick,100); tick();
   }
   function stop(){
     if(timer){clearInterval(timer);timer=null;}
