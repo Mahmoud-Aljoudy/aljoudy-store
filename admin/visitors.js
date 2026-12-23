@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const PROPERTY = '565989119';
+  const PROPERTY = '571469556';
   const HOST = 'aljoudy2026.web.app';
   const CLIENT_ID = '597823606774-56go051dkhlfjp0vt89u8dgomsdrluhu.apps.googleusercontent.com';
   const SCOPE = 'https://www.googleapis.com/auth/analytics.readonly';
