@@ -6,6 +6,7 @@
   <title>الچودي | مفروشات • ملابس • إكسسوارات • مكتبة</title>
   <meta name="description" content="متجر الچودي: مفروشات، ملابس رجالي وحريمي وأطفال، إكسسوارات، وأدوات مكتبية — شحن لجميع المحافظات والدفع عند الاستلام." />
   <link rel="preconnect" href="https://loremflickr.com" crossorigin />
+  <script>try{if(Date.now()>=Date.UTC(2027,0,7,21,0,0))document.documentElement.classList.add("ny-off")}catch(e){}</script>
   <style id="aljBoot">html.alj-wait body{opacity:0}body{transition:opacity .25s}</style>
   <script>
   /* تحميل Tailwind بدون ما يوقّف الصفحة — مع مصادر بديلة لو أحدها بطيء/محجوب (زي في مصر) */
@@ -492,6 +493,17 @@ window.addEventListener("error",e=>{try{const m="⚠️ خطأ في الصفحة
       background-color: #3b0764;
     }
     #searchInput::placeholder,#mobileSearchInput::placeholder{color:#475569;opacity:1}
+    /* New Year 2027 touch: auto-hides on 8 Jan 2027 (Kuwait time) */
+    .ny-off #nyBanner{display:none!important}
+    #nyBanner{position:relative;overflow:hidden;color:#fff;text-align:center;padding:10px 44px;font-weight:800;font-size:14px;line-height:1.5;background:linear-gradient(90deg,#6d28d9 0%,#ec4899 55%,#38bdf8 100%)}
+    #nyBanner small{display:block;font-weight:600;font-size:11px;opacity:.92}
+    #nyBanner .st{position:absolute;top:50%;width:18px;height:18px;margin-top:-9px;animation:nyTw 2.4s ease-in-out infinite}
+    #nyBanner .st.a{right:12px}#nyBanner .st.b{left:12px;animation-delay:.9s}
+    #nyBanner .st.c{right:38px;width:10px;height:10px;margin-top:-14px;animation-delay:.4s}
+    #nyBanner .st.d{left:38px;width:10px;height:10px;margin-top:6px;animation-delay:1.4s}
+    @keyframes nyTw{0%,100%{opacity:.35;transform:scale(.8) rotate(0)}50%{opacity:1;transform:scale(1.15) rotate(20deg)}}
+    @media (prefers-reduced-motion:reduce){#nyBanner .st{animation:none}}
+    @media (min-width:640px){#nyBanner{font-size:16px;padding:12px 60px}#nyBanner small{font-size:12px}}
     .no-scrollbar::-webkit-scrollbar {
       display: none;
     }
@@ -567,6 +579,12 @@ window.addEventListener("error",e=>{try{const m="⚠️ خطأ في الصفحة
     </nav>
   </header>
 
+  <!-- لمسة رأس السنة 2027: بتختفي لوحدها يوم 8 يناير 2027 -->
+  <div id="nyBanner" role="note">
+    <svg class="st a" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M12 0l2.6 8.4L23 12l-8.4 3.6L12 24l-2.6-8.4L1 12l8.4-3.6z"/></svg><svg class="st b" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M12 0l2.6 8.4L23 12l-8.4 3.6L12 24l-2.6-8.4L1 12l8.4-3.6z"/></svg><svg class="st c" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M12 0l2.6 8.4L23 12l-8.4 3.6L12 24l-2.6-8.4L1 12l8.4-3.6z"/></svg><svg class="st d" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M12 0l2.6 8.4L23 12l-8.4 3.6L12 24l-2.6-8.4L1 12l8.4-3.6z"/></svg>
+    🎆 كل سنة وإنتو طيبين • سنة جديدة سعيدة ٢٠٢٧
+    <small>من كل فريق الچودي، سنة مليانة خير وفرحة لبيوتكم</small>
+  </div>
   <!-- البانر الترويجي الرئيسي -->
   <section id="heroSection" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-5">
     <div class="rounded-2xl overflow-hidden royal-dark text-white relative shadow-lg border border-pink-500/30">
