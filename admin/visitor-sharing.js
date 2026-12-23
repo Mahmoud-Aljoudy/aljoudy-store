@@ -54,7 +54,7 @@ async function init() {
       const snap = await FS.getDoc(report);
       if (caller === uid) renderSnapshot(snap.exists() ? snap.data() : null);
     } catch (e) {
-      if (caller === uid) $('sharedVisitorsStatus').textContent = e?.code === 'resource-exhausted' ? 'خدمة القراءة وصلت للحد المؤقت. جرّب لاحقًا.' : 'تعذّر قراءة آخر رقم محفوظ.';
+      if (caller === uid) $('sharedVisitorsStatus').textContent = e?.code === 'resource-exhausted' ? 'العدد غير متاح مؤقتًا. جرّب تاني بعدين.' : 'تعذّر قراءة آخر رقم محفوظ.';
     }
   }
   window.addEventListener('hashchange', showTab);
