@@ -27,7 +27,14 @@
         })
       });
       if (response.status === 401) { token = undefined; expires = 0; return stop('انتهت صلاحية الإذن. اضغط عرض العدد للدخول مرة تانية.'); }
-      if (response.status === 403) return stop('حساب جوجل ده مش قادر يقرأ تقرير الجودي. راجع صلاحية الحساب، مفيش رقم مؤكد دلوقتي.');
+      if (response.status === 403) {
+        const e = await response.json().catch(() => ({}));
+        const reasons = (e.error?.details || []).map(d => d.reason);
+        if (reasons.includes('SERVICE_DISABLED')) return stop('واجهة تقارير جوجل لسه مش مفعّلة للربط ده. مفيش رقم مؤكد دلوقتي.');
+        if (reasons.includes('ACCESS_TOKEN_SCOPE_INSUFFICIENT')) return stop('الإذن الحالي مش شامل قراءة تقارير Google Analytics.');
+        if (/does not have sufficient permissions for this property|permission to access this property/i.test(e.error?.message || '')) return stop('جوجل رفض قراءة الإحصائيات لهذا العقار. الحساب محتاج صلاحية على إحصائيات الجودي نفسها.');
+        return stop('جوجل رفض طلب التقرير. لازم نراجع إعداد الربط والصلاحيات، ومفيش رقم مؤكد دلوقتي.');
+      }
       if (response.status === 429) return stop('خدمة التقارير وصلت لحد الاستخدام مؤقتاً. حاول بعدين.');
       if (!response.ok) return stop('تعذر تحميل التقرير. مفيش رقم مؤكد دلوقتي.');
       const data = await response.json();
