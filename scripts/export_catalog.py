@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Export the PUBLIC product catalog from Firestore (anonymous REST read, same as the storefront)
 to store/catalog.json + store/catalog-meta.json. Skips the product listing (490 reads) unless
-settings/store.catalogVer changed since the last export. Exit 0 always; prints 'changed' when files were written."""
+settings/store.catalogVer changed since the last export. Emits a bounded outcome for the
+existing Actions workflow; a catalog prepared here has not been published to Hosting."""
 import json, os, sys, base64, hashlib, io, urllib.request, urllib.parse
 BASE = "https://firestore.googleapis.com/v1/projects/aljoudy-58c8d/databases/(default)/documents"
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "store")
@@ -38,9 +39,36 @@ def externalize(u):
         except Exception:
             open(path, "wb").write(raw)
     return "https://aljoudy2026.web.app/img/" + name
+OUTCOME_MESSAGES = {
+    "unchanged": "The catalog data is current. Checking for eligible file changes.",
+    "settings_only": "Prepared updated settings. This does not verify Hosting publication.",
+    "catalog_ready": "Prepared a catalog and settings. This does not verify Hosting publication.",
+    "skipped_throttled": "Skipped: Firestore throttled the export (HTTP 429). No changes will be published.",
+    "skipped_unavailable": "Skipped: Firestore was temporarily unavailable (HTTP 503). No changes will be published.",
+    "refused": "Refused: too few products to safely replace the catalog. No changes will be published.",
+    "failed": "Export failed before it could safely prepare the catalog. No changes will be published.",
+}
 def main():
-    try: run()
-    except Exception as e: print("export skipped:", e)
+    try:
+        outcome = run()
+    except urllib.error.HTTPError as e:
+        outcome = {429: "skipped_throttled", 503: "skipped_unavailable"}.get(e.code, "failed")
+        print("export stopped: HTTP", e.code)
+    except Exception as e:
+        outcome = "failed"
+        print("export stopped:", type(e).__name__)
+    outcome = outcome if outcome in OUTCOME_MESSAGES else "failed"
+    message = OUTCOME_MESSAGES[outcome]
+    print("Export outcome:", outcome, "|", message)
+    if os.environ.get("GITHUB_OUTPUT"):
+        with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as f:
+            f.write(f"outcome={outcome}\n")
+    if os.environ.get("GITHUB_STEP_SUMMARY"):
+        with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:
+            f.write(f"### Catalog export outcome\n\n{message}\n")
+    if outcome in ("skipped_throttled", "skipped_unavailable", "refused"):
+        print(f"::warning title=Catalog export not published::{message}")
+    return 1 if outcome == "failed" else 0
 def run():
     import time
     started = int(time.time() * 1000)
@@ -55,10 +83,10 @@ def run():
         if isinstance(o, dict) and o.get("image"): o["image"] = externalize(o["image"])
     if not force and ver and old.get("ver") == ver:
         if old.get("settings") == sdict:
-            print("unchanged", ver); return
+            print("unchanged", ver); return "unchanged"
         # only store settings changed: refresh meta without re-reading products (1 read instead of ~550)
         json.dump({"ver": ver, "count": old.get("count"), "settings": sdict, "exportedAt": old.get("exportedAt", 0)}, open(mp, "w"), ensure_ascii=False)
-        print("settings-only", ver); return
+        print("settings-only", ver); return "settings_only"
     docs, tok = [], ""
     while True:
         u = f"{BASE}/products?pageSize=300" + (f"&pageToken={urllib.parse.quote(tok)}" if tok else "")
@@ -74,8 +102,11 @@ def run():
         if isinstance(g.get("images"), list): g["images"] = [externalize(x) for x in g["images"]]
         out.append(g)
     if len(out) < 50:  # sanity: never publish a truncated catalog
-        print("refusing: only", len(out), "products"); return
+        print("refusing: only", len(out), "products"); return "refused"
     json.dump(out, open(os.path.join(ROOT, "catalog.json"), "w"), ensure_ascii=False, separators=(",", ":"))
     json.dump({"ver": ver, "count": len(out), "settings": sdict, "exportedAt": started}, open(mp, "w"), ensure_ascii=False)
     print("changed", ver, len(out))
-main()
+    return "catalog_ready"
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -12,8 +12,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: pip install pillow -q
-      - run: python3 scripts/export_catalog.py
-      - name: Commit and deploy if changed
+      - name: Prepare catalog and report outcome
+        id: catalog
+        run: python3 scripts/export_catalog.py
+      - name: Commit and request Hosting deployment if changed
+        if: ${{ contains(fromJSON('["unchanged","settings_only","catalog_ready"]'), steps.catalog.outputs.outcome) }}
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -23,4 +26,7 @@ jobs:
             git commit -m "Auto-export public catalog"
             git push
             gh workflow run firebase-hosting-merge.yml --ref main
+            echo 'Hosting deployment requested. The public catalog has not yet been verified.' >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo 'No eligible file changes. No Hosting deployment requested.' >> "$GITHUB_STEP_SUMMARY"
           fi
