@@ -2,6 +2,10 @@
   'use strict';
   const PROPERTY = '571469556';
   const HOST = 'aljoudy2026.web.app';
+  const ACTIVATION_DAY = '2026-12-23';
+  const dayFmt = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit' });
+  const displayDay = new Intl.DateTimeFormat('ar-EG', { timeZone: 'UTC', dateStyle: 'medium' });
+  const isoDay = () => { const p = Object.fromEntries(dayFmt.formatToParts(new Date()).map(x => [x.type, x.value])); return `${p.year}-${p.month}-${p.day}`; };
   const CLIENT_ID = '597823606774-56go051dkhlfjp0vt89u8dgomsdrluhu.apps.googleusercontent.com';
   const SCOPE = 'https://www.googleapis.com/auth/analytics.readonly';
   const id = x => document.getElementById(x);
@@ -11,8 +15,13 @@
 
   function stop(message) { status(message); busy = false; ready(); }
   async function run(accessToken) {
-    const start = id('period').value === '6' ? '6daysAgo' : '29daysAgo';
-    const period = id('period').value === '6' ? 'آخر ٧ أيام' : 'آخر ٣٠ يوم';
+    document.dispatchEvent(new CustomEvent('aljoudy:visitor-report'));
+    const periodEnd = isoDay();
+    const from = new Date(`${periodEnd}T12:00:00Z`); from.setUTCDate(from.getUTCDate() - 29);
+    const last30Start = from.toISOString().slice(0, 10);
+    const periodStart = last30Start > ACTIVATION_DAY ? last30Start : ACTIVATION_DAY;
+    const label = day => displayDay.format(new Date(`${day}T12:00:00Z`));
+    const period = periodStart === periodEnd ? label(periodStart) : `${label(periodStart)} إلى ${label(periodEnd)}`;
     id('number').textContent = 'غير متاح';
     id('range').textContent = period;
     try {
@@ -20,7 +29,7 @@
         method: 'POST', credentials: 'omit', cache: 'no-store', redirect: 'error', referrerPolicy: 'no-referrer',
         headers: { 'Authorization': `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          dateRanges: [{ startDate: start, endDate: 'today' }],
+          dateRanges: [{ startDate: periodStart, endDate: periodEnd }],
           metrics: [{ name: 'totalUsers' }],
           dimensionFilter: { filter: { fieldName: 'hostName', stringFilter: { matchType: 'EXACT', value: HOST, caseSensitive: false } } },
           limit: 1
@@ -43,12 +52,15 @@
       if (raw === undefined) return stop('مفيش زيارات مقاسة ظاهرة في الفترة دي. ده مش معناه إن الموقع مزاروش حد.');
       const count = Number(raw);
       if (!Number.isSafeInteger(count) || count < 0) return stop('التقرير ما رجّعش رقم صالح.');
+      if (count === 0) return stop('مفيش زيارات مقاسة ظاهرة في الفترة دي. آخر رقم محفوظ ما اتغيّرش.');
+      document.dispatchEvent(new CustomEvent('aljoudy:visitor-report', { detail: { visitorCount: count, periodStart, periodEnd } }));
       id('number').textContent = new Intl.NumberFormat('ar-EG').format(count);
       stop('تقدير للمتصفحات المختلفة التي وافقت على القياس.');
     } catch { stop('اتصال التقرير بجوجل ما اكتملش. مفيش رقم مؤكد دلوقتي.'); }
   }
   id('refresh').addEventListener('click', () => {
     if (!client || busy) return;
+    document.dispatchEvent(new CustomEvent('aljoudy:visitor-report'));
     busy = true;
     id('refresh').disabled = true;
     status('جاري قراءة التقرير…');
@@ -77,3 +89,4 @@
   loader.onerror = () => { status('اتصال جوجل مش متاح دلوقتي.'); };
   document.head.appendChild(loader);
 })();
+

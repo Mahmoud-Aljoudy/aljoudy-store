@@ -1221,7 +1221,7 @@ window.saveBulk = async () => {
 
 // ===== التبويبات والتشغيل =====
 const TABS = [["p", "📋 المنتجات"], ["o", "🧾 الطلبات"], ["r", "📊 التقارير"], ["f", "🎁 العروض"], ["l", "⭐ النقاط"], ["s", "⚙️ الإعدادات"]];
-function renderTabs() { $("tabs").innerHTML = TABS.map(([k, l]) => `<button onclick="setTab('${k}')" class="tb ${tab === k ? "on" : ""}">${l}${k === "p" ? ` (${items.length})` : k === "o" ? ` (${orders.filter(o => o.status === "جديد").length} جديد)` : ""}</button>`).join("") + (String(auth.currentUser?.email || "").trim().toLowerCase() === "tamimshaheen12@gmail.com" ? ` <a href="/visitors.html" class="tb">عدد الزوار</a>` : ""); }
+function renderTabs() { $("tabs").innerHTML = TABS.map(([k, l]) => `<button onclick="setTab('${k}')" class="tb ${tab === k ? "on" : ""}">${l}${k === "p" ? ` (${items.length})` : k === "o" ? ` (${orders.filter(o => o.status === "جديد").length} جديد)` : ""}</button>`).join("") + (["f3RqQlf3Z3UlqgX5nVrLg7kkQkh2", "zNgMlzw8eMUypIPah0Q9Di735Bk2", "RNE3JAXJvrRHeI0yxIsv9OQMHnV2"].includes(auth.currentUser?.uid) ? ` <a href="/visitors.html" class="tb">عدد الزوار</a>` : ""); }
 window.setTab = t => {
   tab = t; ["P", "O", "R", "L", "S", "F"].forEach(x => $("view" + x).classList.toggle("hidden", x.toLowerCase() !== t)); $("prodTools").classList.toggle("hidden", t !== "p");
   if (t === "o") { renderOrders(); loadOrdersNew().then(() => { if (tab === "o") renderOrders(); renderTabs(); }); } if (t === "r") renderReports(); if (t === "l") { if (!window._custsLoaded) { window._custsLoaded = true; loadCusts(); } renderPoints(); } if (t === "s") renderSettings(); if (t === "f") renderOffers(); renderTabs();
