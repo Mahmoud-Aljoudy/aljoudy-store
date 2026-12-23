@@ -5,7 +5,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>الچودي | مفروشات • ملابس • إكسسوارات • مكتبة</title>
   <meta name="description" content="متجر الچودي: مفروشات، ملابس رجالي وحريمي وأطفال، إكسسوارات، وأدوات مكتبية — شحن لجميع المحافظات والدفع عند الاستلام." />
-  <link rel="preconnect" href="https://loremflickr.com" crossorigin />
   <script>try{if(Date.now()>=Date.UTC(2027,0,7,21,0,0))document.documentElement.classList.add("ny-off")}catch(e){}</script>
   <style id="aljBoot">html.alj-wait body{opacity:0}body{transition:opacity .25s}</style>
   <script>
@@ -413,66 +412,19 @@ window.addEventListener("error",e=>{try{const m="⚠️ خطأ في الصفحة
     return { ...p, section: sec, group: grp, sub, category: sub, icon: p.icon || iconOf(sec, grp, sub),
       sizes: Array.isArray(p.sizes) ? p.sizes : String(p.sizes || "").split(/[,،]/).map(x => x.trim()).filter(Boolean) };
   }
-
-  // ===== صورة افتراضية مرسومة (بدون إنترنت) للأصناف اللي ملهاش صورة =====
-  const artCache = new Map();
-  const xe = s => String(s || "").replace(/[&<>"']/g, "");
-  function artFor(p) {
-    const key = p.section + "|" + p.sub + "|" + p.icon;
-    if (artCache.has(key)) return artCache.get(key);
-    const s = SECTIONS.find(x => x.name === p.section) || SECTIONS[0];
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${s.grad[0]}"/><stop offset="1" stop-color="${s.grad[1]}"/></linearGradient></defs><rect width="400" height="400" fill="url(#g)"/><circle cx="200" cy="170" r="110" fill="#fff" fill-opacity=".15"/><circle cx="330" cy="60" r="40" fill="#fff" fill-opacity=".08"/><text x="200" y="212" font-size="120" text-anchor="middle">${xe(p.icon || s.icon)}</text><text x="200" y="345" font-size="30" font-weight="800" fill="#fff" text-anchor="middle" font-family="Cairo,Tahoma,Arial,sans-serif">${xe(p.sub)}</text></svg>`;
-    const uri = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
-    artCache.set(key, uri); return uri;
-  }
-
-
-  // ===== صور تلقائية (من الإنترنت) — صورتين على الأقل لكل صنف حسب نوعه =====
-  const IMG_KW = [
-    [/مواليد|أوفرولات|سرير أطفال|بطاطين أطفال|لفافات/, "baby,clothes"],
-    [/روايات|أدب|كتب|تنمية/, "books,library"], [/يونيفورم/, "school,uniform"], [/شنط مدرسية/, "school,backpack"],
-    [/ملايات|أطقم سرير|كوفرت|مفارش سرير|عرايسي|عرائس|باكيدج/, "bedding,bedroom"],
-    [/ألحفة|لحاف/, "duvet,bed"], [/بطاطين|بطانية/, "blanket"], [/مخدات|مخدة/, "pillow"],
-    [/حماية ومراتب|مرتبة/, "mattress"], [/فوط مطبخ|مفارش سفرة|مرايل|جوانتي/, "kitchen,table"], [/فوط|برانص|برنس/, "towel,bathroom"],
-    [/دواسات|ستائر حمام/, "bathroom,interior"], [/ستائر|ستارة/, "curtains,window"], [/سجاد|سجادة/, "carpet,rug"],
-    [/كفرات|أنتريه|ركنة|خداديات/, "sofa,cushion"],
-    [/أحذية|حذاء|كوتشي|صندل/, "shoes,sneakers"], [/فساتين|فستان/, "dress,fashion"], [/عبايات|إسدال/, "abaya,modest,fashion"],
-    [/جينز|بناطيل|بنطلون/, "jeans,pants"], [/قمصان|قميص/, "shirt,fashion"], [/تيشيرت/, "tshirt,fashion"],
-    [/جواكت|جاكيت|سويت|كارديجان/, "jacket,fashion"], [/بيجامات|ترينج|ملابس بيت|روب/, "pajamas,clothing"],
-    [/شورت/, "shorts,clothing"], [/جيبات|جيبة/, "skirt,fashion"], [/بلوزات|توب/, "blouse,fashion"],
-    [/ملابس داخلية|فانلة/, "clothing,cotton"],
-    [/ساعات/, "watch"], [/نظارات|فريمات/, "sunglasses"], [/شنط ظهر|سفر/, "backpack,travel"], [/شنط|حقائب/, "handbag,leather"],
-    [/محافظ|محفظة/, "wallet,leather"], [/أحزمة|حزام/, "belt,leather"], [/كرافت|كبك/, "necktie,suit"], [/كابات|طواقي/, "cap,hat"],
-    [/إكسسوارات شعر|شعر/, "hair,accessories"], [/طرح|إيشارب|شال/, "scarf,hijab"],
-    [/جرابات|موبايل/, "smartphone,case"], [/شواحن|كابلات/, "charger,cable"], [/سماعات/, "headphones"],
-    [/خواتم/, "ring,jewelry"], [/سلاسل/, "necklace,jewelry"], [/أساور/, "bracelet,jewelry"], [/حلقان|حلق/, "earrings,jewelry"], [/إكسسوار/, "jewelry,accessories"],
-    [/كراريس|كشاكيل|دفاتر|نوت بوك|أجندات|بلوكات/, "notebook"], [/أقلام|ماركرز|هايلايتر|أساتيك|برايات/, "pens,stationery"],
-    [/مقلمات/, "pencil,case"], [/هندسية/, "ruler,geometry"], [/لانش|زمزمية/, "lunchbox,bottle"], [/ألوان خشب|شمع/, "colored,pencils"], [/مائية|جواش/, "watercolor,paint"], [/رسم|كانفاس/, "sketchbook,art"], [/صلصال|يدوية/, "clay,craft"],
-    [/ورق/, "paper,office"], [/ملفات|حافظات/, "files,office"], [/دباسات|خرامات/, "stapler,office"],
-    [/لاصق|مقصات/, "scissors,office"], [/حاسبة|حاسبات/, "calculator"], [/ميداليات/, "keychain"],
-  ];
-  const SEC_KW = { "المفروشات": "home,textile", "الملابس": "clothing,fashion", "الإكسسوارات": "accessories,fashion", "المكتبة": "stationery,office" };
-  function imgKw(p) {
-    for (const [re, kw] of IMG_KW) if (re.test(p.sub || "")) return kw;
-    for (const [re, kw] of IMG_KW) if (re.test((p.name || "") + " " + (p.group || ""))) return kw;
-    return SEC_KW[p.section] || "product";
-  }
-  const hash = s => { let h = 7; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; };
-  function stockImgs(p, n) {
-    n = n || 2; const kw = imgKw(p), seed = hash(p.id || p.code || p.name) % 900, out = [];
-    for (let i = 0; i < n; i++) out.push(`https://loremflickr.com/480/480/${kw}?lock=${seed * 3 + i + 1}`);
-    return out;
-  }
-  /* بيكمّل صور الصنف لحد صورتين على الأقل (من غير ما يمسح صوره الأصلية) */
+  // Keep supplied product photos only; this neutral label is a display fallback, not a saved photo.
+  const NO_PHOTO = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(
+    `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400" viewBox="0 0 400 400"><rect width="400" height="400" fill="#f1f5f9"/><text x="200" y="205" text-anchor="middle" direction="rtl" fill="#475569" font-family="Arial,sans-serif" font-size="28">لا توجد صورة</text></svg>`
+  );
+  const artFor = () => NO_PHOTO;
+  const isProductPhoto = u => typeof u === "string" && u.trim() && !/^(?:https?:)?\/\/(?:www\.)?loremflickr\.com(?:[/:?#]|$)/i.test(u.trim());
   function withImages(p) {
-    let imgs = (Array.isArray(p.images) && p.images.length ? p.images : (p.image ? [p.image] : [])).filter(Boolean);
-    if (imgs.length === 1) imgs = [imgs[0], imgs[0]]; else if (imgs.length < 2) imgs = imgs.concat(stockImgs(p, 2 - imgs.length + 1).filter(u => !imgs.includes(u))).slice(0, Math.max(2, imgs.length));
-    return { ...p, images: imgs, image: p.image || imgs[0] };
+    const original = Array.isArray(p.images) ? p.images : [];
+    const imgs = [...new Set([p.image, ...original].filter(isProductPhoto))];
+    return { ...p, images: imgs, image: imgs[0] || "" };
   }
 
-  CATALOG.forEach(p => { p.images = stockImgs(p, 2); p.image = p.images[0]; });
-
-  window.ALJ = { SECTIONS, CATALOG, classify, artFor, iconOf, stockImgs, withImages };
+  window.ALJ = { SECTIONS, CATALOG, classify, artFor, iconOf, withImages, isProductPhoto };
 })();
 
 </script>
@@ -1064,7 +1016,7 @@ window.addEventListener("error",e=>{try{const m="⚠️ خطأ في الصفحة
       }
     };
 
-    const { SECTIONS, CATALOG, classify, artFor, withImages } = window.ALJ;
+    const { SECTIONS, CATALOG, classify, artFor, withImages, isProductPhoto } = window.ALJ;
     const fallbackProducts = CATALOG;
 
     let appDb = null;
@@ -1127,8 +1079,8 @@ window.applyLive = function(raw) { try { const E = window.__liveEdits, D = windo
     let selectedColors = {};
     let selectedSizes = {};
     const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-    const prodImg = p => p.image || artFor(p);
-    window.imgFallback = function(el, id) { const p = products.find(x => String(x.id) === String(id)), n = (+el.dataset.n || 0) + 1; el.dataset.n = n; const alt = p && p.images && p.images[n]; if (alt && n < 2) { el.src = alt; return; } el.onerror = null; el.src = p ? artFor(p) : ''; };
+    const prodImg = p => isProductPhoto(p.image) ? p.image : artFor(p);
+    window.imgFallback = function(el, id) { const p = products.find(x => String(x.id) === String(id)), n = (+el.dataset.n || 0) + 1; el.dataset.n = n; const alt = p && p.images && p.images[n]; if (alt && n < 2) { el.src = alt; return; } el.onerror = null; el.src = artFor(p); };
 
     function applySettingsToUI() {
       const s = storeSettings; syncBulk(); reapplyOfferPrices(); scheduleOfferTick(); try { if (products && products.length) renderProducts(); } catch (e) {}

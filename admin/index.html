@@ -8,7 +8,6 @@
 <script>window.__bootErrs=[];addEventListener("error",e=>{try{__bootErrs.push(String((e.error&&e.error.stack)||e.message));localStorage.setItem("alj_boot_err",JSON.stringify(__bootErrs.slice(-5)))}catch(x){}});addEventListener("unhandledrejection",e=>{try{__bootErrs.push("rej:"+String((e.reason&&e.reason.stack)||e.reason));localStorage.setItem("alj_boot_err",JSON.stringify(__bootErrs.slice(-5)))}catch(x){}});</script>
 <link rel="preconnect" href="https://www.gstatic.com" crossorigin />
 <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin />
-<link rel="preconnect" href="https://loremflickr.com" crossorigin />
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js" />
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js" />
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js" />
@@ -418,78 +417,19 @@ window.addEventListener("error",e=>{try{const m="⚠️ خطأ في الصفحة
     return { ...p, section: sec, group: grp, sub, category: sub, icon: p.icon || iconOf(sec, grp, sub),
       sizes: Array.isArray(p.sizes) ? p.sizes : String(p.sizes || "").split(/[,،]/).map(x => x.trim()).filter(Boolean) };
   }
-
-  // ===== صورة افتراضية مرسومة (بدون إنترنت) للأصناف اللي ملهاش صورة =====
-  const artCache = new Map();
-  const xe = s => String(s || "").replace(/[&<>"']/g, "");
-  function artFor(p) {
-    const key = p.section + "|" + p.sub + "|" + p.icon;
-    if (artCache.has(key)) return artCache.get(key);
-    const s = SECTIONS.find(x => x.name === p.section) || SECTIONS[0];
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${s.grad[0]}"/><stop offset="1" stop-color="${s.grad[1]}"/></linearGradient></defs><rect width="400" height="400" fill="url(#g)"/><circle cx="200" cy="170" r="110" fill="#fff" fill-opacity=".15"/><circle cx="330" cy="60" r="40" fill="#fff" fill-opacity=".08"/><text x="200" y="212" font-size="120" text-anchor="middle">${xe(p.icon || s.icon)}</text><text x="200" y="345" font-size="30" font-weight="800" fill="#fff" text-anchor="middle" font-family="Cairo,Tahoma,Arial,sans-serif">${xe(p.sub)}</text></svg>`;
-    const uri = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
-    artCache.set(key, uri); return uri;
-  }
-
-
-  // ===== صور تلقائية (من الإنترنت) — صورتين على الأقل لكل صنف حسب نوعه =====
-  const IMG_KW = [
-    [/مواليد|أوفرولات|سرير أطفال|بطاطين أطفال|لفافات/, "baby,clothes"],
-    [/روايات|أدب|كتب|تنمية/, "books,library"], [/يونيفورم/, "school,uniform"], [/شنط مدرسية/, "school,backpack"],
-    [/ملايات|أطقم سرير|كوفرت|مفارش سرير|عرايسي|عرائس|باكيدج/, "bedding,bedroom"],
-    [/ألحفة|لحاف/, "duvet,bed"], [/بطاطين|بطانية/, "blanket"], [/مخدات|مخدة/, "pillow"],
-    [/حماية ومراتب|مرتبة/, "mattress"], [/فوط مطبخ|مفارش سفرة|مرايل|جوانتي/, "kitchen,table"], [/فوط|برانص|برنس/, "towel,bathroom"],
-    [/دواسات|ستائر حمام/, "bathroom,interior"], [/ستائر|ستارة/, "curtains,window"], [/سجاد|سجادة/, "carpet,rug"],
-    [/كفرات|أنتريه|ركنة|خداديات/, "sofa,cushion"],
-    [/أحذية|حذاء|كوتشي|صندل/, "shoes,sneakers"], [/فساتين|فستان/, "dress,fashion"], [/عبايات|إسدال/, "abaya,modest,fashion"],
-    [/جينز|بناطيل|بنطلون/, "jeans,pants"], [/قمصان|قميص/, "shirt,fashion"], [/تيشيرت/, "tshirt,fashion"],
-    [/جواكت|جاكيت|سويت|كارديجان/, "jacket,fashion"], [/بيجامات|ترينج|ملابس بيت|روب/, "pajamas,clothing"],
-    [/شورت/, "shorts,clothing"], [/جيبات|جيبة/, "skirt,fashion"], [/بلوزات|توب/, "blouse,fashion"],
-    [/ملابس داخلية|فانلة/, "clothing,cotton"],
-    [/ساعات/, "watch"], [/نظارات|فريمات/, "sunglasses"], [/شنط ظهر|سفر/, "backpack,travel"], [/شنط|حقائب/, "handbag,leather"],
-    [/محافظ|محفظة/, "wallet,leather"], [/أحزمة|حزام/, "belt,leather"], [/كرافت|كبك/, "necktie,suit"], [/كابات|طواقي/, "cap,hat"],
-    [/إكسسوارات شعر|شعر/, "hair,accessories"], [/طرح|إيشارب|شال/, "scarf,hijab"],
-    [/جرابات|موبايل/, "smartphone,case"], [/شواحن|كابلات/, "charger,cable"], [/سماعات/, "headphones"],
-    [/خواتم/, "ring,jewelry"], [/سلاسل/, "necklace,jewelry"], [/أساور/, "bracelet,jewelry"], [/حلقان|حلق/, "earrings,jewelry"], [/إكسسوار/, "jewelry,accessories"],
-    [/كراريس|كشاكيل|دفاتر|نوت بوك|أجندات|بلوكات/, "notebook"], [/أقلام|ماركرز|هايلايتر|أساتيك|برايات/, "pens,stationery"],
-    [/مقلمات/, "pencil,case"], [/هندسية/, "ruler,geometry"], [/لانش|زمزمية/, "lunchbox,bottle"], [/ألوان خشب|شمع/, "colored,pencils"], [/مائية|جواش/, "watercolor,paint"], [/رسم|كانفاس/, "sketchbook,art"], [/صلصال|يدوية/, "clay,craft"],
-    [/ورق/, "paper,office"], [/ملفات|حافظات/, "files,office"], [/دباسات|خرامات/, "stapler,office"],
-    [/لاصق|مقصات/, "scissors,office"], [/حاسبة|حاسبات/, "calculator"], [/ميداليات/, "keychain"],
-  ];
-  const SEC_KW = { "المفروشات": "home,textile", "الملابس": "clothing,fashion", "الإكسسوارات": "accessories,fashion", "المكتبة": "stationery,office" };
-  function imgKw(p) {
-    for (const [re, kw] of IMG_KW) if (re.test(p.sub || "")) return kw;
-    for (const [re, kw] of IMG_KW) if (re.test((p.name || "") + " " + (p.group || ""))) return kw;
-    return SEC_KW[p.section] || "product";
-  }
-  const hash = s => { let h = 7; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; };
-  function stockImgs(p, n) {
-    n = n || 2;
-    const kw = imgKw(p);
-    const seed = hash(p.id || p.code || p.name || kw) % 900;
-    const out = [];
-    for (let i = 0; i < n; i++) {
-      out.push(`https://loremflickr.com/480/480/${kw}?lock=${seed * 3 + i + 1}`);
-    }
-    return out;
-  }
-  /* بيكمّل صور الصنف لحد صورتين على الأقل من الإنترنت، ولو فشل تحميل الصورة يتبدّل تلقائياً لـ artFor(p) */
+  // Keep supplied product photos only; this neutral label is a display fallback, not a saved photo.
+  const NO_PHOTO = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(
+    `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400" viewBox="0 0 400 400"><rect width="400" height="400" fill="#f1f5f9"/><text x="200" y="205" text-anchor="middle" direction="rtl" fill="#475569" font-family="Arial,sans-serif" font-size="28">لا توجد صورة</text></svg>`
+  );
+  const artFor = () => NO_PHOTO;
+  const isProductPhoto = u => typeof u === "string" && u.trim() && !/^(?:https?:)?\/\/(?:www\.)?loremflickr\.com(?:[/:?#]|$)/i.test(u.trim());
   function withImages(p) {
-    const art = artFor(p);
-    const fallback = stockImgs(p, 2);
-    let imgs = (Array.isArray(p.images) && p.images.length ? p.images : (p.image ? [p.image] : []))
-      .filter(Boolean);
-    for (let i = 0; imgs.length < 2; i++) {
-      const candidate = fallback[i] || stockImgs(p, i + 3)[i + 2];
-      if (!imgs.includes(candidate)) imgs.push(candidate);
-    }
-    const primary = p.image || imgs[0] || art;
-    return { ...p, images: imgs, image: primary, _artFallback: art };
+    const original = Array.isArray(p.images) ? p.images : [];
+    const imgs = [...new Set([p.image, ...original].filter(isProductPhoto))];
+    return { ...p, images: imgs, image: imgs[0] || "" };
   }
 
-  CATALOG.forEach(p => { p.images = stockImgs(p, 2); p.image = p.images[0]; });
-
-  window.ALJ = { SECTIONS, CATALOG, classify, artFor, iconOf, stockImgs, withImages };
+  window.ALJ = { SECTIONS, CATALOG, classify, artFor, iconOf, withImages, isProductPhoto };
 })();
 
 </script>
@@ -638,7 +578,6 @@ const NOIMG = "data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27/
 const { SECTIONS, CATALOG, classify, artFor, withImages } = window.ALJ;
 const img = p => `src="${esc((p.images && p.images[0]) || p.image || artFor(p))}" loading="lazy" decoding="async" onerror="imgFb(this,'${p.id}')"`;
 window.imgFb = (el, id) => { const p = byId(id), n = (+el.dataset.n || 0) + 1; el.dataset.n = n; const alt = p && p.images && p.images[n]; if (alt && n < 2) { el.src = alt; return; } el.onerror = null; el.src = p ? artFor(p) : NOIMG; };
-const U = "https://images.unsplash.com/photo-";
 const dt = s => { try { return new Date(s).toLocaleString("ar-EG", { dateStyle: "short", timeStyle: "short" }); } catch (e) { return ""; } };
 let items = [], orders = [], custs = [], S = {}, selected = new Set(), editingId = null, tab = "p", oFlt = "all", toastT;
 const STAT = ["جديد", "قيد التجهيز", "تم الشحن", "تم التسليم", "ملغي"];
@@ -712,7 +651,7 @@ onAuthStateChanged(auth, async u => {
 // ===== المنتجات: البيانات =====
 const defaults = CATALOG;
 const demoRows = [["طقم سرير جاكار 6 قطع (تجريبي)", "مفروشات", 900, 700, 0, 10], ["لحاف فايبر مزدوج اقتصادي", "لحاف", 850, 880, 100, 8], ["بطانية صوف ناعمة سادة", "بطاطين", 600, 560, 50, 15], ["مفرش سرير مطرز", "مفروشات", 450, 330, 0, 20], ["مخدة طبية ميموري فوم", "مخدات", 300, 0, 0, 12]];
-const demoItems = () => demoRows.map((r, i) => ({ id: "demo_" + (i + 1), demo: true, name: r[0], category: r[1], code: "T" + (i + 1), price: r[2], cost: r[3], discount: r[4], oldPrice: r[4] ? r[2] + r[4] : 0, stock: r[5], description: "منتج تجريبي للاختبار.", colors: ["أبيض", "بيج"], badge: "", image: U + "1629949009765-40fc74c9ec21?auto=format&fit=crop&w=300&q=80", visible: true }));
+const demoItems = () => demoRows.map((r, i) => ({ id: "demo_" + (i + 1), demo: true, name: r[0], category: r[1], code: "T" + (i + 1), price: r[2], cost: r[3], discount: r[4], oldPrice: r[4] ? r[2] + r[4] : 0, stock: r[5], description: "منتج تجريبي للاختبار.", colors: ["أبيض", "بيج"], badge: "", image: "", visible: true }));
 function norm0(p) {
   const price = num(p.price), discount = num(p.discount, p.oldPrice > price ? num(p.oldPrice) - price : 0);
   return classify({ ...p, id: String(p.id), code: String(p.code ?? "").trim(), price, discount, oldPrice: discount > 0 ? price + discount : 0, cost: num(p.cost), stock: num(p.stock), visible: p.visible !== false,
