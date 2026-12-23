@@ -483,8 +483,17 @@ window.addEventListener("error",e=>{try{const m="⚠️ خطأ في الصفحة
   <link rel="icon" type="image/png" href="/icon-192.png" />
   <link rel="apple-touch-icon" href="/icon-192.png" />
   <script>if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("/sw.js").catch(function(e){console.warn("SW",e)})})}</script>
-  <link rel="stylesheet" href="/store-visitor-choice.css">
-  <script defer src="/store-visitor-choice.js"></script>
+<script>
+(() => {
+  window['ga-disable-G-VVT9N8E9RD'] = true;
+  try {
+    const optedIn = localStorage.getItem('aljoudy_analytics_choice_v1') === 'yes';
+    localStorage.removeItem('aljoudy_analytics_choice_v1');
+    if (optedIn) document.cookie = '_ga=; Max-Age=0; Path=/; Secure; SameSite=Lax';
+  } catch (_) {}
+  document.cookie = '_ga_VVT9N8E9RD=; Max-Age=0; Path=/; Secure; SameSite=Lax';
+})();
+</script>
 </head>
 <body class="pb-16 md:pb-0">
 
@@ -542,16 +551,6 @@ window.addEventListener("error",e=>{try{const m="⚠️ خطأ في الصفحة
       <div id="sectionNav" class="max-w-7xl mx-auto px-4 flex items-center gap-2 sm:gap-3 overflow-x-auto no-scrollbar py-2.5 text-xs sm:text-sm font-bold"></div>
     </nav>
   </header>
-
-  <section id="storeVisitorChoice" class="store-visitor-choice" aria-labelledby="storeVisitorTitle" tabindex="-1" hidden>
-    <div class="store-visitor-choice-copy">
-      <strong id="storeVisitorTitle">قياس عدد الزيارات (اختياري)</strong>
-      <p>لو وافقت، بنستخدم Google Analytics لتقدير عدد المتصفحات اللي بتزور الموقع. جوجل تستقبل بيانات الزيارة ومعرّف للمتصفح. الاختيار مش بيأثر على التسوق، وتقدر تغيّره من إعدادات الخصوصية تحت. <a href="https://policies.google.com/technologies/partner-sites?hl=en" target="_blank" rel="noopener noreferrer">خصوصية جوجل</a></p>
-      <p data-visitor-current hidden></p>
-    </div>
-    <div class="store-visitor-choice-actions"><button type="button" data-visitor-no>رفض</button><button type="button" data-visitor-yes>موافق</button></div>
-  </section>
-
 
   <!-- لمسة رأس السنة 2027: بتختفي لوحدها يوم 8 يناير 2027 (توقيت الكويت) -->
   <div id="nyBanner" role="note">
@@ -664,7 +663,6 @@ window.addEventListener("error",e=>{try{const m="⚠️ خطأ في الصفحة
       </div>
     </div>
     <div class="text-center text-xs text-gray-500 py-4 border-t border-white/10">
-      <div><button type="button" id="storeVisitorPrefs" hidden>إعدادات الخصوصية</button></div>
       <div id="installFooter" style="display:none;margin-bottom:8px"></div>
       جميع الحقوق محفوظة © الچودي
     </div>
@@ -2921,3 +2919,4 @@ window.applyLive = function(raw) { try { const E = window.__liveEdits, D = windo
 </script>
 </body>
 </html>
+
