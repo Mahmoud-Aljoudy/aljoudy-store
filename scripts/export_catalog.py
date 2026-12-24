@@ -98,6 +98,16 @@ def run():
         if f.get("visible") is False or f.get("demo"): continue
         f["id"] = d["name"].rsplit("/", 1)[1]
         g = {k: f[k] for k in FIELDS if k in f}
+        # Pricing rule: the real sale price is the basis and never changes here.
+        # discount is an amount in EGP; recompute it (and clear a bogus before-price)
+        # from price/oldPrice so the displayed % always matches the two prices.
+        _price = g.get("price") if isinstance(g.get("price"), (int, float)) else 0
+        _old = g.get("oldPrice") if isinstance(g.get("oldPrice"), (int, float)) else 0
+        if _price > 0 and _old > _price:
+            g["discount"] = _old - _price
+        else:
+            g["oldPrice"] = 0
+            g["discount"] = 0
         if "image" in g: g["image"] = externalize(g["image"])
         if isinstance(g.get("images"), list): g["images"] = [externalize(x) for x in g["images"]]
         out.append(g)
