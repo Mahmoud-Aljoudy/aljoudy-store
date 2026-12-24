@@ -627,10 +627,13 @@ window.addEventListener("error",e=>{try{const m="⚠️ خطأ في الصفحة
               تصفح العروض ↓
             </a>
             <a href="https://muse.ai/s/jl-hdy-ljwdy-xta7dxixuwxtve9/X6l84zYKoLyvhRoCnv1VmIbyoLtNQCdOXAxnJkiG1Vo" target="_blank" rel="noopener" class="bg-pink-500 hover:bg-pink-600 text-white font-black px-5 py-2.5 rounded-xl text-sm sm:text-base shadow transition inline-flex flex-col items-center leading-tight">
-              <span>🎡 عجلة هدايا الجودي</span>
+              <span>🎡 عجلة هدايا الچودي</span>
               <span class="text-[11px] font-bold text-pink-100">لف العجلة واكسب هدية</span>
             </a>
           </div>
+          <a href="https://muse.ai/s/jl-hdy-ljwdy-xta7dxixuwxtve9/X6l84zYKoLyvhRoCnv1VmIbyoLtNQCdOXAxnJkiG1Vo" target="_blank" rel="noopener" class="block max-w-sm w-full pt-1" aria-label="عجلة هدايا الچودي — لف واكسب خصم أو هدية">
+            <img src="img/gift-wheel-poster.svg" alt="عجلة هدايا الچودي — لف واكسب خصم أو هدية" width="1600" height="1600" class="w-full h-auto rounded-2xl border border-pink-500/40 shadow-lg" />
+          </a>
         </div>
         <div class="grid grid-cols-2 gap-3">
           <a href="/s/0" onclick="goSection(0);return false;" class="bg-white/5 hover:bg-white/10 border border-white/10 rounded-xl p-4 text-center transition"><div class="text-2xl mb-1">🛏️</div><div class="font-bold text-pink-300 text-sm">المفروشات</div><div class="text-xs text-gray-400 mt-1">ملايات، ألحفة، بطاطين، فوط</div></a>
@@ -1599,7 +1602,7 @@ window.applyLive = function(raw) { try { const E = window.__liveEdits, D = windo
           strip.innerHTML = (curOffer ? `<button onclick="selectOffer('')" class="sm:col-span-2 text-xs font-black text-orange-700 bg-orange-50 border border-orange-200 rounded-xl py-2">⬅ كل العروض</button>` : '') +
             offs.filter(o => !curOffer || String(o.id) === curOffer).map(o => `<div onclick="selectOffer('${String(o.id).replace(/[^\w-]/g, '')}')" class="cursor-pointer rounded-2xl overflow-hidden border border-orange-200 bg-white shadow-sm flex items-stretch">
               ${o.image ? `<img src="${escA(o.image)}" alt="" class="w-28 h-28 object-cover shrink-0" loading="lazy">` : ''}
-              <div class="p-3 min-w-0"><div class="font-black text-sm text-red-700">🎁 ${escA(o.title || 'عرض')}</div>${summ(o) ? `<div class="text-xs font-bold text-green-700 mt-0.5">${summ(o)}</div>` : ''}${o.description ? `<div class="text-xs text-gray-600 mt-1">${escA(o.description)}</div>` : ''}<div class="text-[11px] text-gray-400 mt-1">${(o.productIds || []).length} منتج</div></div></div>`).join('');
+              <div class="p-3 min-w-0"><div class="font-black text-sm text-red-700">🎁 ${escA(String(o.title || 'عرض').replace(/الجودي/g,'الچودي'))}</div>${summ(o) ? `<div class="text-xs font-bold text-green-700 mt-0.5">${summ(o)}</div>` : ''}${o.description ? `<div class="text-xs text-gray-600 mt-1">${escA(String(o.description).replace(/الجودي/g,'الچودي'))}</div>` : ''}<div class="text-[11px] text-gray-400 mt-1">${(o.productIds || []).length} منتج</div></div></div>`).join('');
         } else { strip.className = 'hidden'; strip.innerHTML = ''; }
       }
       document.getElementById('productCounter').textContent = `${list.length} منتج`;
