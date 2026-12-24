@@ -985,7 +985,7 @@ window.addEventListener("error",e=>{try{const m="⚠️ خطأ في الصفحة
 
   <script type="module">
     /* Firebase بيتحمّل بعد ما المتجر يظهر، ومعاه مصدر بديل لو gstatic بطيء أو محجوب */
-    let initializeApp, getFirestore, collection, getDocs, addDoc, doc, getDoc, setDoc, updateDoc, query, where,
+    let initializeApp, getFirestore, collection, getDocs, addDoc, doc, getDoc, setDoc, updateDoc, query, where, increment,
         getAuth, signInWithPopup, GoogleAuthProvider, FacebookAuthProvider, createUserWithEmailAndPassword,
         signInWithEmailAndPassword, signOut, onAuthStateChanged, sendPasswordResetEmail;
     const FB_V = "11.0.1";
@@ -999,7 +999,7 @@ window.addEventListener("error",e=>{try{const m="⚠️ خطأ في الصفحة
         try {
           const [A, F, AU] = await withTimeout(Promise.all([import(a), import(f), import(au)]), 8000);
           ({ initializeApp } = A);
-          ({ getFirestore, collection, getDocs, addDoc, doc, getDoc, setDoc, updateDoc, query, where } = F);
+          ({ getFirestore, collection, getDocs, addDoc, doc, getDoc, setDoc, updateDoc, query, where, increment } = F);
           ({ getAuth, signInWithPopup, GoogleAuthProvider, FacebookAuthProvider, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, onAuthStateChanged, sendPasswordResetEmail } = AU);
           return true;
         } catch (e) { console.warn("Firebase source failed:", a, e); }
@@ -1217,6 +1217,14 @@ window.applyLive = function(raw) { try { const E = window.__liveEdits, D = windo
         if (!(await loadFirebase())) { console.error("Firebase failed to load"); if (!(await loadStaticCatalog())) renderProducts(); return; }
         const app = initializeApp(firebaseConfig);
         appDb = getFirestore(app);
+        /* عدّاد زوار صامت للأدمن بس: كتابة واحدة في الجلسة، ومفيش أي رقم بيظهر للجمهور */
+        try {
+          if (!sessionStorage.getItem('alj_visit_counted')) {
+            sessionStorage.setItem('alj_visit_counted', '1');
+            const day = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+            setDoc(doc(appDb, 'stats', 'visitors'), { total: increment(1), days: { [day]: increment(1) } }, { merge: true }).catch(() => {});
+          }
+        } catch (e) {}
         appAuth = getAuth(app);
         initAccount();
 

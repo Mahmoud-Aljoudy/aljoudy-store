@@ -8,7 +8,7 @@ const showDay = iso => calendar.format(new Date(`${iso}T12:00:00Z`));
 const emailProject = { apiKey: 'AIzaSyBnfPhU_gtKRHN-aVnvDuA-LwQh6z-LEJ4', authDomain: 'aljoudy-58c8d.firebaseapp.com', projectId: 'aljoudy-58c8d', storageBucket: 'aljoudy-58c8d.firebasestorage.app', messagingSenderId: '335572718895', appId: '1:335572718895:web:7c4a5c297c1aa5ec4cfdda' };
 const version = '11.0.1';
 const cdns = [kind => `https://www.gstatic.com/firebasejs/${version}/firebase-${kind}.js`, kind => `https://cdn.jsdelivr.net/npm/firebase@${version}/${kind === 'firestore-lite' ? 'firestore/lite' : kind}/+esm`];
-let pending, caller, stats, readerLoaded = false, sharedLoadedFor, writing = false;
+let pending, caller, stats, readerLoaded = false, sharedLoadedFor, counterLoadedFor, writing = false;
 function forgetPending() { pending = undefined; $('saveSharedVisitors').disabled = true; }
 function renderSnapshot(data) {
   const date = data?.refreshedAt?.toDate?.();
@@ -32,17 +32,38 @@ async function init() {
   const [App, Auth, FS] = modules;
   const app = App.initializeApp(emailProject), auth = Auth.getAuth(app), db = FS.getFirestore(app);
   const report = FS.doc(db, 'visitor_reports', 'latest');
+  const counter = FS.doc(db, 'stats', 'visitors');
+  async function loadCounter(uid) {
+    if (counterLoadedFor === uid) return;
+    counterLoadedFor = uid;
+    $('counterVisitorsStatus').textContent = 'جاري قراءة العدّاد…';
+    try {
+      const snap = await FS.getDoc(counter);
+      if (caller !== uid) return;
+      const data = snap.exists() ? snap.data() : null;
+      const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+      const total = Number.isSafeInteger(data?.total) && data.total >= 0 ? data.total : 0;
+      const todayCount = Number.isSafeInteger(data?.days?.[today]) && data.days[today] >= 0 ? data.days[today] : 0;
+      $('counterVisitorsTotal').textContent = fmt.format(total);
+      $('counterVisitorsToday').textContent = fmt.format(todayCount);
+      $('counterVisitorsStatus').textContent = data ? 'العدّاد شغال وبيتحدث مع كل جلسة زيارة جديدة للمتجر.' : 'العدّاد لسه ما سجّلش أي زيارة. أول زيارة للمتجر بعد النشر هتظهر هنا.';
+    } catch (e) {
+      if (caller === uid) $('counterVisitorsStatus').textContent = e?.code === 'resource-exhausted' ? 'العدد غير متاح مؤقتًا. جرّب تاني بعدين.' : 'تعذّر قراءة العدّاد. اتأكد من قواعد Firestore لمستند stats/visitors.';
+    }
+  }
   stats = FS;
   async function showTab() {
     const uid = caller, allowed = VIEWERS.has(uid), opens = location.hash === '#opens';
     $('visitorTabs').hidden = !allowed;
     $('pageOpens').hidden = !allowed || !opens;
     $('sharedVisitors').hidden = !allowed || opens;
+    $('counterVisitors').hidden = !allowed || opens;
     $('ownerVisitors').hidden = uid !== OWNER || opens;
     for (const [id, selected] of [['peopleTab', !opens], ['opensTab', opens]]) {
       if (selected) $(id).setAttribute('aria-current', 'page'); else $(id).removeAttribute('aria-current');
     }
     if (opens || !allowed) return;
+    loadCounter(uid);
     if (uid === OWNER && !readerLoaded) {
       const reader = document.createElement('script'); reader.src = '/visitors.js?v=snapshot1'; document.head.append(reader); readerLoaded = true;
     }
@@ -65,7 +86,7 @@ async function init() {
     const allowed = VIEWERS.has(uid);
     $('visitorAccess').hidden = allowed;
     $('visitorAccess').textContent = 'افتح لوحة الإدارة وسجّل دخولك بحساب أدمن مصرح له بالعدّاد.';
-    if (!allowed) sharedLoadedFor = undefined;
+    if (!allowed) { sharedLoadedFor = undefined; counterLoadedFor = undefined; }
     await showTab();
   });
   document.addEventListener('aljoudy:visitor-report', ({detail}) => {
