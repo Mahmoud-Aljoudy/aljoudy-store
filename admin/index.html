@@ -486,6 +486,7 @@ body{font-family:'Cairo',Tahoma,Arial,sans-serif;background:#f8f9fa;color:#1a1a1
 
 <main class="max-w-3xl mx-auto px-3 pt-4 space-y-3">
   <div class="card flex flex-wrap gap-2" id="tabs"></div>
+  <div class="card flex flex-wrap items-center gap-2" id="alertBar"></div>
   <div id="prodTools" class="card flex flex-wrap items-center gap-2">
     <input id="selectAllCheckbox" type="checkbox" onchange="toggleSelectAll(this.checked)" class="select-all-box" title="تحديد الكل" />
     <button id="bulkSaveBtn" onclick="saveSelected()" class="bg-emerald-600 text-white text-xs font-black px-3.5 py-2 rounded-xl">حفظ</button>
@@ -1005,7 +1006,76 @@ window.saveDetail = async () => {
 window.deleteFromDetail = async () => { if (!confirm("حذف الصنف نهائياً؟")) return; if (await removeProduct(editingId)) { closeDetail(); renderList(); } };
 
 // ===== الطلبات =====
-let _ordersLoaded = false, _ordersCheckedAt = 0, _ordersInFlight = null;
+let _ordersLoaded = false, _ordersCheckedAt = 0, _ordersInFlight = null, _alertPrimed = false;
+/* ===== تنبيهات الطلبات الجديدة ===== */
+const _origTitle = document.title;
+let _unseenOrders = 0, _titleFlash = null, _audioCtx = null;
+const alertsOn = () => { try { return localStorage.getItem("alj_alerts_on") === "1"; } catch (e) { return false; } };
+function renderAlertBar() {
+  const bar = $("alertBar"); if (!bar) return;
+  const supported = "Notification" in window;
+  const perm = supported ? Notification.permission : "unsupported";
+  let status, btn = "";
+  if (!supported) status = "المتصفح ده مش بيدعم إشعارات النظام — التنبيه الصوتي ووميض العنوان لسه شغالين طول ما اللوحة مفتوحة.";
+  else if (perm === "granted" && alertsOn()) status = "🔔 تنبيهات الطلبات مفعّلة — هيوصلك إشعار وصوت لما ييجي طلب جديد واللوحة مفتوحة.";
+  else if (perm === "denied") status = "⚠️ إشعارات النظام محظورة من إعدادات المتصفح — فعّلها من أيقونة القفل جنب العنوان. التنبيه الصوتي ووميض العنوان شغالين طول ما اللوحة مفتوحة.";
+  else status = "فعّل التنبيهات عشان يوصلك إشعار وصوت فورًا لما ييجي طلب جديد وانت فاتح اللوحة.";
+  if (!(perm === "granted" && alertsOn())) btn = `<button onclick="enableAlerts()" class="bg-amber-500 hover:bg-amber-600 text-white text-xs font-black px-3.5 py-2 rounded-xl">🔔 تفعيل تنبيهات الطلبات</button>`;
+  else btn = `<button onclick="testAlert()" class="tb">تجربة التنبيه</button>`;
+  bar.innerHTML = btn + `<span class="text-[11px] text-gray-500 font-bold flex-1 min-w-[180px]">${status}</span>`;
+}
+function unlockAudio() {
+  try {
+    if (!_audioCtx) _audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (_audioCtx.state === "suspended") _audioCtx.resume();
+  } catch (e) {}
+}
+function beepAlert() {
+  unlockAudio(); if (!_audioCtx) return;
+  try {
+    [880, 1175, 880].forEach((f, i) => {
+      const o = _audioCtx.createOscillator(), g = _audioCtx.createGain();
+      o.type = "sine"; o.frequency.value = f;
+      const t = _audioCtx.currentTime + i * 0.22;
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.25, t + 0.03); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.2);
+      o.connect(g).connect(_audioCtx.destination); o.start(t); o.stop(t + 0.22);
+    });
+  } catch (e) {}
+}
+function flashTitle() {
+  if (_titleFlash) return;
+  let on = false;
+  _titleFlash = setInterval(() => { on = !on; document.title = on ? `🔔 (${_unseenOrders}) طلب جديد — الچودي` : _origTitle; }, 1000);
+}
+function clearOrderAlerts() {
+  _unseenOrders = 0;
+  if (_titleFlash) { clearInterval(_titleFlash); _titleFlash = null; }
+  document.title = _origTitle;
+}
+function alertNewOrders(list) {
+  if (!list.length) return;
+  _unseenOrders += list.length;
+  beepAlert(); flashTitle();
+  const o = list[0];
+  toast(`🔔 وصل ${list.length > 1 ? list.length + " طلبات جديدة" : "طلب جديد"} — ${o.customerName || ""} (${fmt(o.total)} ج)`);
+  if ("Notification" in window && Notification.permission === "granted") {
+    try {
+      const n = new Notification("🔔 طلب جديد — الچودي", { body: `${o.customerName || "عميل"} • ${fmt(o.total)} ج${list.length > 1 ? ` • و${list.length - 1} طلب تاني` : ""}`, tag: "alj-new-order", renotify: true });
+      n.onclick = () => { window.focus(); setTab("o"); n.close(); };
+    } catch (e) {}
+  }
+}
+window.enableAlerts = async () => {
+  unlockAudio();
+  try { localStorage.setItem("alj_alerts_on", "1"); } catch (e) {}
+  if ("Notification" in window && Notification.permission === "default") { try { await Notification.requestPermission(); } catch (e) {} }
+  renderAlertBar(); beepAlert();
+  toast("🔔 التنبيهات مفعّلة");
+};
+window.testAlert = () => { beepAlert(); if ("Notification" in window && Notification.permission === "granted") { try { new Notification("🔔 تجربة تنبيه — الچودي", { body: "كده التنبيهات شغالة تمام" }); } catch (e) {} } };
+document.addEventListener("click", () => { if (alertsOn()) unlockAudio(); }, { once: true });
+renderAlertBar();
+
 async function loadOrders() { try { orders = (await getDocs(collection(db, "orders"))).docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt))); _ordersLoaded = true; _ordersCheckedAt = Date.now(); } catch (e) { fail(e, "تعذر تحميل الطلبات"); } }
 /* قراءات أقل: الطلبات بتتخزن على الجهاز وبنجيب الجديد بس (createdAt أكبر من آخر طلب) بدل تحميل الكل كل 90 ثانية */
 const OC_KEY = "alj_admin_orders_v2";
@@ -1017,11 +1087,14 @@ async function loadOrdersNew(force) {
   if (_ordersInFlight) return _ordersInFlight;
   if (!force && _ordersLoaded && Date.now() - _ordersCheckedAt < 5 * 60000) return;
   _ordersInFlight = (async () => {
-    if (!_ordersLoaded && !orders.length) { await loadOrders(); saveOrdersCache(); return; }
+    if (!_ordersLoaded && !orders.length) { await loadOrders(); _alertPrimed = true; saveOrdersCache(); return; }
     try {
       const last = orders.reduce((m, o) => String(o.createdAt || "") > m ? String(o.createdAt) : m, "");
       const snap = await getDocs(query(collection(db, "orders"), where("createdAt", ">", last)));
-      if (!snap.empty) { const have = new Set(orders.map(o => o.id)); snap.docs.forEach(d => { if (!have.has(d.id)) orders.push({ id: d.id, ...d.data() }); }); orders.sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt))); }
+      const added = [];
+      if (!snap.empty) { const have = new Set(orders.map(o => o.id)); snap.docs.forEach(d => { if (!have.has(d.id)) { const o = { id: d.id, ...d.data() }; orders.push(o); added.push(o); } }); orders.sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt))); }
+      if (added.length && _alertPrimed) alertNewOrders(added);
+      _alertPrimed = true;
       _ordersLoaded = true; _ordersCheckedAt = Date.now();
       saveOrdersCache();
     } catch (e) { _ordersCheckedAt = Date.now(); console.warn("orders incremental", e); }
@@ -1046,7 +1119,7 @@ function renderOrders() {
       <div class="flex items-center gap-2 pt-1"><span class="font-bold">الحالة:</span><select onchange="setStatus('${o.id}',this.value)" class="fld" style="width:auto">${STAT.map(s => `<option ${s === o.status ? "selected" : ""}>${s}</option>`).join("")}</select></div>
     </div></details>`).join("") : `<div class="card text-center text-gray-400 py-8 font-bold">لا توجد طلبات</div>`);
 }
-window.renderOrders = renderOrders; window.oFilter = s => { oFlt = s; renderOrders(); }; window.refreshOrders = async () => { await loadOrders(); saveOrdersCache(); renderOrders(); toast("تم التحديث"); };
+window.renderOrders = renderOrders; window.oFilter = s => { oFlt = s; renderOrders(); }; window.refreshOrders = async () => { const have = new Set(orders.map(o => o.id)); await loadOrders(); const added = orders.filter(o => !have.has(o.id)); saveOrdersCache(); renderOrders(); renderTabs(); if (added.length && _alertPrimed && have.size) alertNewOrders(added); _alertPrimed = true; toast("تم التحديث"); };
 const STOCK_ST = new Set(["قيد التجهيز", "تم الشحن", "تم التسليم"]);
 async function adjustStock(o, dir) {
   const edits = {};
@@ -1349,7 +1422,7 @@ const VISITOR_ADMIN_EMAILS = ["modoloka67@gmail.com"];
 const canSeeVisitors = () => VISITOR_ADMINS.includes(auth.currentUser?.uid) || VISITOR_ADMIN_EMAILS.includes(String(auth.currentUser?.email || "").trim().toLowerCase());
 function renderTabs() { $("tabs").innerHTML = TABS.filter(([k]) => k !== "v" || canSeeVisitors()).map(([k, l]) => `<button onclick="setTab('${k}')" class="tb ${tab === k ? "on" : ""}">${l}${k === "p" ? ` (${items.length})` : k === "o" ? ` (${orders.filter(o => o.status === "جديد").length} جديد)` : ""}</button>`).join(""); }
 window.setTab = t => {
-  tab = t; ["P", "O", "R", "L", "S", "F", "V"].forEach(x => $("view" + x).classList.toggle("hidden", x.toLowerCase() !== t)); $("prodTools").classList.toggle("hidden", t !== "p");
+  tab = t; if (t === "o") clearOrderAlerts(); ["P", "O", "R", "L", "S", "F", "V"].forEach(x => $("view" + x).classList.toggle("hidden", x.toLowerCase() !== t)); $("prodTools").classList.toggle("hidden", t !== "p");
   if (t === "o") { renderOrders(); loadOrdersNew().then(() => { if (tab === "o") renderOrders(); renderTabs(); }); } if (t === "r") renderReports(); if (t === "l") { loadCusts(); renderPoints(); } if (t === "s") renderSettings(); if (t === "f") renderOffers(); if (t === "v") renderVisitors(); renderTabs();
 };
 window.renderList = renderList;
@@ -1359,7 +1432,7 @@ async function boot() {
   if (cached) { try { items = cached.map(norm); initFilters(); renderList(); renderTabs(); shownFromCache = true; } catch (e) { console.warn(e); } }
   /* 2) تحميل كل حاجة مع بعض بدل ما تستنى واحدة ورا التانية */
   const pSet = getDoc(doc(db, "settings", "store")).then(s => { if (s.exists()) S = s.data(); }).catch(e => console.warn(e));
-  const oc = readOrdersCache(); if (oc) { orders = oc; _ordersLoaded = true; }
+  const oc = readOrdersCache(); if (oc) { orders = oc; _ordersLoaded = true; _alertPrimed = true; }
   const pOrd = oc ? Promise.resolve() : loadOrdersNew(); /* فتح اللوحة: من الجهاز بس، الطلبات الجديدة بتتجاب لما تفتح تبويب الطلبات أو كل 5 دقايق */
   /* قراءات أقل: لو نسخة الجهاز لسه بنفس catalogVer (آخر تعديل) منحمّلش المنتجات والتكاليف من Firestore تاني */
   await pSet;
@@ -1373,11 +1446,12 @@ async function boot() {
   renderTabs();
   await Promise.all([pSet, pOrd]); renderTabs();
   /* الطلبات الجديدة بتتجاب كل 15 دقيقة كاحتياطي (الإشعار الأساسي بقى تليجرام) — قراءة واحدة لكل مرة */
+  renderAlertBar();
   if (!window._poll) window._poll = setInterval(async () => {
-    if (document.hidden) return;
+    /* بيشتغل حتى لو التبويب في الخلفية عشان التنبيه يوصل — نفس الفاصل 15 دقيقة من غير زيادة قراءات */
     const n = orders.length;
     await loadOrdersNew();
-    if (orders.length !== n) { renderTabs(); if (tab === "o") renderOrders(); toast("🔔 وصل طلب جديد"); }
+    if (orders.length !== n) { renderTabs(); if (tab === "o") renderOrders(); }
   }, 900000);
 }
 </script>
