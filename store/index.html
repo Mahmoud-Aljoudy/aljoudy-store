@@ -626,6 +626,10 @@ window.addEventListener("error",e=>{try{const m="⚠️ خطأ في الصفحة
             <a href="#productsSection" class="bg-white/10 hover:bg-white/20 text-white font-bold px-5 py-2.5 rounded-xl text-sm transition">
               تصفح العروض ↓
             </a>
+            <a href="https://muse.ai/s/jl-hdy-ljwdy-xta7dxixuwxtve9/X6l84zYKoLyvhRoCnv1VmIbyoLtNQCdOXAxnJkiG1Vo" target="_blank" rel="noopener" class="bg-pink-500 hover:bg-pink-600 text-white font-black px-5 py-2.5 rounded-xl text-sm sm:text-base shadow transition inline-flex flex-col items-center leading-tight">
+              <span>🎡 عجلة هدايا الجودي</span>
+              <span class="text-[11px] font-bold text-pink-100">لف العجلة واكسب هدية</span>
+            </a>
           </div>
         </div>
         <div class="grid grid-cols-2 gap-3">
@@ -682,6 +686,8 @@ window.addEventListener("error",e=>{try{const m="⚠️ خطأ في الصفحة
           <li>📍 <strong class="text-gray-200">العنوان:</strong> <span id="footerAddress">محافظة المنوفية، مركز تلا، كفر بتبس بجوار الجمعية الزراعية</span></li>
           <li>📞 <strong class="text-gray-200">هاتف وواتساب:</strong> <a id="footerPhoneLink" href="tel:01063152501" class="text-pink-400 font-bold" dir="ltr"><span id="footerPhoneText">01063152501</span></a></li>
           <li>💳 <strong class="text-gray-200">فودافون كاش:</strong> <span id="footerVodafone" class="text-pink-400 font-bold" dir="ltr">01063152501</span></li>
+          <li>🕙 <strong class="text-gray-200">ساعات العمل:</strong> يوميًا من 10 صباحًا حتى 10 مساءً</li>
+          <li>📘 <strong class="text-gray-200">فيسبوك:</strong> <a href="https://www.facebook.com/profile.php?id=61592511335524" target="_blank" rel="noopener" class="text-pink-400 font-bold hover:underline">صفحة الچودي على فيسبوك</a></li>
         </ul>
       </div>
 
@@ -795,8 +801,8 @@ window.addEventListener("error",e=>{try{const m="⚠️ خطأ في الصفحة
           <div>
             <label class="block text-xs font-bold text-gray-700 mb-2">طريقة الدفع المفضلة *</label>
             <div class="grid grid-cols-2 gap-2.5">
-              <label id="codOptionCard" class="cursor-pointer hidden">
-                <input type="radio" name="paymentMethod" value="نقداً عند الاستلام" onchange="toggleVodafoneBox()" class="peer hidden" />
+              <label id="codOptionCard" class="cursor-pointer">
+                <input type="radio" name="paymentMethod" value="نقداً عند الاستلام" checked onchange="toggleVodafoneBox()" class="peer hidden" />
                 <div class="border-2 border-gray-200 peer-checked:border-pink-500 peer-checked:bg-pink-50 rounded-xl p-3 text-center transition">
                   <div class="text-lg">💵</div>
                   <div class="text-xs font-black text-gray-900 mt-1">دفع نقدي (كاش)</div>
@@ -805,11 +811,11 @@ window.addEventListener("error",e=>{try{const m="⚠️ خطأ في الصفحة
               </label>
 
               <label id="vfOptionCard" class="cursor-pointer">
-                <input type="radio" name="paymentMethod" value="فودافون كاش" checked onchange="toggleVodafoneBox()" class="peer hidden" />
+                <input type="radio" name="paymentMethod" value="فودافون كاش" onchange="toggleVodafoneBox()" class="peer hidden" />
                 <div class="border-2 border-gray-200 peer-checked:border-red-600 peer-checked:bg-red-50 rounded-xl p-3 text-center transition">
                   <div class="text-lg">📱</div>
                   <div class="text-xs font-black text-red-700 mt-1">فودافون كاش</div>
-                  <div class="text-[10px] text-gray-500">لدفع الفاتورة او علي الاقل مصاريف الشحن</div>
+                  <div class="text-[10px] text-gray-500">عربون بقيمة مصاريف الشحن فقط</div>
                 </div>
               </label>
 
@@ -886,7 +892,7 @@ window.addEventListener("error",e=>{try{const m="⚠️ خطأ في الصفحة
           <span>إجمالي المنتجات:</span>
           <span id="subtotalText" class="font-bold">0 ج.م</span>
         </div>
-        <div id="discountRow" class="flex justify-between text-xs text-green-700 font-bold">
+        <div id="discountRow" class="hidden flex justify-between text-xs text-green-700 font-bold">
           <span>قيمة الخصم:</span>
           <span id="discountText" class="font-black">0 ج.م</span>
         </div>
@@ -958,6 +964,7 @@ window.addEventListener("error",e=>{try{const m="⚠️ خطأ في الصفحة
           <button id="detailAddToCartBtn" class="flex-1 bg-purple-900 hover:bg-pink-600 text-white font-black py-3 rounded-xl text-sm transition">
             أضف للسلة 🛒
           </button>
+          <a id="detailWhatsBtn" href="#" target="_blank" rel="noopener" class="shrink-0 bg-green-600 hover:bg-green-700 text-white font-black py-3 px-4 rounded-xl text-sm transition">💬 واتساب</a>
           <button id="detailShareBtn" title="شارك المنتج" class="shrink-0 bg-pink-500 hover:bg-pink-600 text-white font-black py-3 px-4 rounded-xl text-sm transition">📤 شارك</button>
         </div>
       </div>
@@ -1153,7 +1160,7 @@ window.addEventListener("error",e=>{try{const m="⚠️ خطأ في الصفحة
     }
     let appAuth = null;
     let storeSettings = { ...defaultSettings };
-    let products = [...fallbackProducts];
+    let products = []; /* الكتالوج التجريبي ما يتعرضش أبدًا: نبدأ فاضي لحد ما الكتالوج الحقيقي يتحمّل */
     // خصم إضافي على الفاتورة: لو إجمالي المنتجات (بعد خصومات الأصناف وقبل الشحن) 5000 ج.م أو أكتر
     let BULK_MIN = 5000, BULK_PCT = 20; // الافتراضي 5000 / 20%؛ الأدمن يغيّرهم من تبويب العروض (bulkMin، bulkPct من 0 لـ 20)
     window.syncBulk = function() { const m = Number(storeSettings.bulkMin), p = Number(storeSettings.bulkPct); BULK_MIN = m > 0 ? m : 5000; BULK_PCT = (storeSettings.bulkPct === undefined || storeSettings.bulkPct === null || storeSettings.bulkPct === '' || isNaN(p)) ? 20 : Math.max(0, Math.min(20, p)); };
@@ -1217,18 +1224,18 @@ window.applyLive = function(raw) { try { const E = window.__liveEdits, D = windo
       const s = storeSettings; syncBulk(); reapplyOfferPrices(); scheduleOfferTick(); try { if (products && products.length) renderProducts(); } catch (e) {}
       const rates = s.shippingRates || defaultSettings.shippingRates;
 
-      document.getElementById('topBanner').textContent = s.topBannerText || defaultSettings.topBannerText;
-      document.getElementById('storeBrandName').textContent = s.storeName || defaultSettings.storeName;
+      document.getElementById('topBanner').textContent = /1999/.test(String(s.topBannerText || '')) ? defaultSettings.topBannerText : (s.topBannerText || defaultSettings.topBannerText);
+      document.getElementById('storeBrandName').textContent = String(s.storeName || defaultSettings.storeName).replace(/الجودي/g,'الچودي');
       document.getElementById('storeSubName').textContent = s.storeSubName || defaultSettings.storeSubName;
-      const rawHeroTitle = String(s.heroTitle || defaultSettings.heroTitle);
-      const safeStoreName = String(s.storeName || "الچودي");
+      const rawHeroTitle = /1999|عرض الشتاء/.test(String(s.heroTitle || '') + String(s.heroSubtitle || '')) ? defaultSettings.heroTitle : String(s.heroTitle || defaultSettings.heroTitle);
+      const safeStoreName = String(String(s.storeName || "الچودي").replace(/الجودي/g,"الچودي"));
       document.getElementById('heroTitle').innerHTML = esc(rawHeroTitle).replace(
         esc(safeStoreName),
         `<span class="text-pink-400">${esc(safeStoreName)}</span>`
       );
-      document.getElementById('heroSubtitle').textContent = s.heroSubtitle || defaultSettings.heroSubtitle;
-      document.getElementById('heroPriceBadge').textContent = /أسعار تبدأ من\s*8/.test(String(s.heroPriceBadge || '')) ? defaultSettings.heroPriceBadge : (s.heroPriceBadge || defaultSettings.heroPriceBadge);
-      document.getElementById('footerTitle').textContent = s.storeName || "الچودي";
+      document.getElementById('heroSubtitle').textContent = /1999|لحاف فاخر/.test(String(s.heroSubtitle || '')) ? defaultSettings.heroSubtitle : (s.heroSubtitle || defaultSettings.heroSubtitle);
+      document.getElementById('heroPriceBadge').textContent = /1999|أسعار تبدأ من\s*8/.test(String(s.heroPriceBadge || '')) ? defaultSettings.heroPriceBadge : (s.heroPriceBadge || defaultSettings.heroPriceBadge);
+      document.getElementById('footerTitle').textContent = String(s.storeName || "الچودي").replace(/الجودي/g,"الچودي");
       document.getElementById('footerAddress').textContent = /كفر بتبس بجوار الجمعية الزراعية، محافظة المنوفية/.test(String(s.address || '')) ? defaultSettings.address : (s.address || defaultSettings.address);
       document.getElementById('footerPhoneText').textContent = s.phone || defaultSettings.phone;
       document.getElementById('footerPhoneLink').href = `tel:${s.phone || defaultSettings.phone}`;
@@ -1245,7 +1252,7 @@ window.applyLive = function(raw) { try { const E = window.__liveEdits, D = windo
       govSelect.value = currentVal;
       if (s.govRates && Object.keys(s.govRates).length) {
         govSelect.innerHTML = Object.entries(s.govRates).map(([g, v]) => `<option value="${g}">${g} (${Number(v)} ج.م)</option>`).join('');
-        govSelect.value = s.govRates[currentVal] !== undefined ? currentVal : Object.keys(s.govRates)[0];
+        govSelect.value = s.govRates[currentVal] !== undefined && currentVal !== 'local' ? currentVal : (s.govRates['المنوفية'] !== undefined ? 'المنوفية' : Object.keys(s.govRates)[0]);
       }
 
       const codEnabled = s.enableCOD !== false;
@@ -1304,7 +1311,7 @@ window.applyLive = function(raw) { try { const E = window.__liveEdits, D = windo
       const hasConfig = firebaseConfig.apiKey && !firebaseConfig.apiKey.startsWith("__");
       if (!hasConfig) { renderProducts(); return; }
 
-        const prep = list => list.filter(p => p.visible !== false && !p.demo).map(p => { const q = withImages(classify({ ...p, price: Number(p.price) || 0, oldPrice: Number(p.oldPrice) || 0, colors: Array.isArray(p.colors) ? p.colors : [] })); q._bp = q.price; q._bo = q.oldPrice; { const lp = window.__lp && window.__lp[q.id]; if (lp && Number(lp.t) > (window.__exportedAt || 0) && Number(lp.price) > 0) { q._bp = Number(lp.price); q._bo = Number(lp.oldPrice) || 0; } } const e = offerEff(q.id, q.price, q.oldPrice); q.price = e.price; q.oldPrice = e.oldPrice; return q; });
+        const prep = list => list.filter(p => p.visible !== false && !p.demo).map(p => { p = { ...p, name: String(p.name || '').replace(/انجليذي/g,'إنجليزي').replace(/الجودي/g,'الچودي'), sizes: (Array.isArray(p.sizes) && /فوط|عطور|برفان|هدايا|مجوهرات/.test(String(p.sub||'')+String(p.group||''))) ? p.sizes.filter(x => !['سنجل','دبل','كينج'].includes(x)) : p.sizes }; const q = withImages(classify({ ...p, price: Number(p.price) || 0, oldPrice: Number(p.oldPrice) || 0, colors: Array.isArray(p.colors) ? p.colors : [] })); q._bp = q.price; q._bo = q.oldPrice; { const lp = window.__lp && window.__lp[q.id]; if (lp && Number(lp.t) > (window.__exportedAt || 0) && Number(lp.price) > 0) { q._bp = Number(lp.price); q._bo = Number(lp.oldPrice) || 0; } } const e = offerEff(q.id, q.price, q.oldPrice); q.price = e.price; q.oldPrice = e.oldPrice; return q; });
         // طوارئ: لو Firestore واقف (مثلاً حصة القراءة خلصت) حمّل نسخة الكتالوج الثابتة من الاستضافة
         const loadStaticCatalog = async () => {
           try {
@@ -1488,7 +1495,7 @@ window.applyLive = function(raw) { try { const E = window.__liveEdits, D = windo
 
     const bulkBannerHTML = () => !(BULK_PCT > 0) ? '' : `<div role="button" tabindex="0" onclick="openBulkOffer()" onkeydown="if(event.key==='Enter')openBulkOffer()" class="block cursor-pointer mb-6 rounded-2xl p-4 sm:p-5 text-white shadow-lg border border-purple-300/40" style="background:linear-gradient(135deg,#3b0764,#7a3a63)">
         <div class="flex items-center gap-3 sm:gap-4"><div class="text-4xl sm:text-5xl">🎁</div>
-        <div class="flex-1"><div class="font-black text-lg sm:text-2xl">خصم إضافي حتى ${BULK_PCT}% على أي فاتورة ${BULK_MIN.toLocaleString()} ج.م أو أكتر</div></div></div></div>`;
+        <div class="flex-1"><div class="font-black text-lg sm:text-2xl">خصم إضافي ${BULK_PCT}% على أي فاتورة ${BULK_MIN.toLocaleString()} ج.م أو أكتر</div></div></div></div>`;
     window.openBulkOffer = function() {
       let m = document.getElementById('bulkOfferModal');
       if (!m) {
@@ -1500,11 +1507,11 @@ window.applyLive = function(raw) { try { const E = window.__liveEdits, D = windo
           <div class="p-5 text-white rounded-t-3xl relative" style="background:linear-gradient(135deg,#3b0764,#7a3a63)">
             <button onclick="closeBulkOffer()" aria-label="إغلاق" class="absolute top-3 left-3 w-8 h-8 rounded-full bg-white/25 hover:bg-white/40 font-black">✕</button>
             <div class="text-4xl mb-1">🎁</div>
-            <h3 class="text-xl font-black leading-snug">خصم إضافي حتى ${BULK_PCT}% على فاتورتك</h3>
+            <h3 class="text-xl font-black leading-snug">خصم إضافي ${BULK_PCT}% على فاتورتك</h3>
           </div>
           <div class="p-5 space-y-3 text-gray-800">
             <p class="font-bold leading-relaxed">أهلاً بيك في الچودي 💛 كل ما تشتري أكتر، بنكافئك أكتر!</p>
-            <p class="leading-relaxed text-sm">لو إجمالي منتجاتك وصل <b>${BULK_MIN.toLocaleString()} ج.م أو أكتر</b> (قبل الشحن)، بتاخد <b class="text-red-600">خصم إضافي حتى ${BULK_PCT}%</b> على الفاتورة كلها، وبيتحسب لوحده في السلة من غير أي كود.</p>
+            <p class="leading-relaxed text-sm">لو إجمالي منتجاتك وصل <b>${BULK_MIN.toLocaleString()} ج.م أو أكتر</b> (قبل الشحن)، بتاخد <b class="text-red-600">خصم إضافي ${BULK_PCT}%</b> على الفاتورة كلها، وبيتحسب لوحده في السلة من غير أي كود.</p>
             <div class="bg-pink-50 border border-pink-200 rounded-2xl p-3 text-sm space-y-1">
               <div class="font-black text-purple-900">وكل ما فاتورتك تكبر، توفيرك بالجنيه بيكبر معاها:</div>
               <div class="flex justify-between"><span>فاتورة ${BULK_MIN.toLocaleString()} ج.م</span><b class="text-green-700">توفّر ${ex(BULK_MIN)} ج.م</b></div>
@@ -1540,7 +1547,7 @@ window.applyLive = function(raw) { try { const E = window.__liveEdits, D = windo
         const picks = [...list].sort((a, b) => offPct(b) - offPct(a)).slice(0, 12);
         return `<section class="mb-10">
           <div class="flex items-center justify-between mb-3"><h3 class="text-lg sm:text-xl font-black text-gray-900">${s.icon} ${s.name}</h3><a href="/s/${i}" onclick="goSection(${i});return false;" class="text-xs sm:text-sm font-bold text-pink-700 hover:underline cursor-pointer">عرض الكل (${list.length}) ←</a></div>
-          <div class="flex gap-2 overflow-x-auto no-scrollbar pb-2 mb-2">${s.groups.map((g, j) => `<a href="/s/${i}/${j}" onclick="goSection(${i},${j});return false;" class="chip">${g.icon} ${g.name}</a>`).join('')}</div>
+          <div class="flex gap-2 overflow-x-auto no-scrollbar pb-2 mb-2">${s.groups.map((g, j) => [g,j]).filter(([g]) => list.some(p => p.group === g.name)).map(([g, j]) => `<a href="/s/${i}/${j}" onclick="goSection(${i},${j});return false;" class="chip">${g.icon} ${g.name}</a>`).join('')}</div>
           <div class="flex gap-3 overflow-x-auto no-scrollbar pb-2 snap-x">${picks.map(p => productCard(p, 'w-40 sm:w-52 shrink-0 snap-start')).join('')}</div>
         </section>`;
       }).join('');
@@ -1566,7 +1573,7 @@ window.applyLive = function(raw) { try { const E = window.__liveEdits, D = windo
         head.innerHTML = `<div class="flex items-center gap-3"><div class="text-4xl">${SB ? (G.subs[curSub][1]) : G ? G.icon : S.icon}</div><div><h3 class="text-lg sm:text-2xl font-black">${esc(SB || (G ? G.name : S.name))}</h3><p class="text-xs opacity-90">${G ? `${S.name} › ${G.name}` : S.tagline}</p></div></div>`;
       } else if (curSec === -2 && !q) {
         head.style.background = 'linear-gradient(135deg,#6e3355,#7a5aa8)';
-        head.innerHTML = `<h3 class="text-lg sm:text-2xl font-black">🔥 العروض</h3><p class="text-xs opacity-90">كل المنتجات اللي عليها خصم • وخصم إضافي حتى ${BULK_PCT}% على أي فاتورة ${BULK_MIN.toLocaleString()} ج.م أو أكتر</p>`;
+        head.innerHTML = `<h3 class="text-lg sm:text-2xl font-black">🔥 العروض</h3><p class="text-xs opacity-90">كل المنتجات اللي عليها خصم • وخصم إضافي ${BULK_PCT}% على أي فاتورة ${BULK_MIN.toLocaleString()} ج.م أو أكتر</p>`;
       } else {
         head.style.background = 'linear-gradient(135deg,#32075a,#5b3a8e)';
         head.innerHTML = `<h3 class="text-lg font-black">🔍 نتائج البحث</h3><p class="text-xs opacity-80">في كل الأقسام</p>`;
@@ -1574,15 +1581,15 @@ window.applyLive = function(raw) { try { const E = window.__liveEdits, D = windo
 
       const gc = document.getElementById('groupChips'), sc = document.getElementById('subChips');
       gc.classList.toggle('hidden', !S); sc.classList.toggle('hidden', !G);
-      if (S) gc.innerHTML = `<a href="/s/${curSec}" onclick="goSection(${curSec});return false;" class="chip ${curGroup < 0 ? 'on' : ''}">كل ${S.name}</a>` + S.groups.map((g, j) => `<a href="/s/${curSec}/${j}" onclick="goSection(${curSec},${j});return false;" class="chip ${curGroup === j ? 'on' : ''}">${g.icon} ${g.name}</a>`).join('');
-      if (G) sc.innerHTML = `<a href="/s/${curSec}/${curGroup}" onclick="goSection(${curSec},${curGroup});return false;" class="chip sub ${curSub < 0 ? 'on' : ''}">الكل</a>` + G.subs.map((x, k) => `<a href="/s/${curSec}/${curGroup}/${k}" onclick="goSection(${curSec},${curGroup},${k});return false;" class="chip sub ${curSub === k ? 'on' : ''}">${x[1]} ${esc(x[0])}</a>`).join('');
+      if (S) gc.innerHTML = `<a href="/s/${curSec}" onclick="goSection(${curSec});return false;" class="chip ${curGroup < 0 ? 'on' : ''}">كل ${S.name}</a>` + S.groups.map((g,j)=>[g,j]).filter(([g]) => products.some(p => p.section === S.name && p.group === g.name)).map(([g, j]) => `<a href="/s/${curSec}/${j}" onclick="goSection(${curSec},${j});return false;" class="chip ${curGroup === j ? 'on' : ''}">${g.icon} ${g.name}</a>`).join('');
+      if (G) sc.innerHTML = `<a href="/s/${curSec}/${curGroup}" onclick="goSection(${curSec},${curGroup});return false;" class="chip sub ${curSub < 0 ? 'on' : ''}">الكل</a>` + G.subs.map((x,k)=>[x,k]).filter(([x]) => products.some(p => p.section === S.name && p.group === G.name && p.sub === x[0])).map(([x, k]) => `<a href="/s/${curSec}/${curGroup}/${k}" onclick="goSection(${curSec},${curGroup},${k});return false;" class="chip sub ${curSub === k ? 'on' : ''}">${x[1]} ${esc(x[0])}</a>`).join('');
 
       let list = products.filter(p => (!S || p.section === S.name) && (!G || p.group === G.name) && (!SB || p.sub === SB) &&
         (curSec !== -2 || (curOffer ? offerHasProduct(activeOffers().find(o => String(o.id) === curOffer) || {}, p.id) : (offPct(p) > 0 || activeOffers().some(o => offerHasProduct(o, p.id))))) && (!q || [p.name, p.code, p.sub, p.group, p.section, p.description].some(x => String(x || '').toLowerCase().includes(q))));
       const sort = (curSec === -2 && !q && document.getElementById('sortSel').value === 'def') ? 'off' : document.getElementById('sortSel').value;
       if (sort === 'asc') list.sort((a, b) => a.price - b.price);
       else if (sort === 'desc') list.sort((a, b) => b.price - a.price);
-      else if (sort === 'off') list.sort((a, b) => offPct(b) - offPct(a));
+      else if (sort === 'off') list.sort((a, b) => (isProductPhoto(b.image) - isProductPhoto(a.image)) || (offPct(b) - offPct(a)));
 
       const strip = document.getElementById('offersStrip'), offs = activeOffers();
       if (strip) {
@@ -1613,7 +1620,7 @@ window.applyLive = function(raw) { try { const E = window.__liveEdits, D = windo
 
     window.goSection = function(i = -1, j = -1, k = -1, push = true) {
       curSec = i; curGroup = i < 0 ? -1 : j; curSub = j < 0 ? -1 : k; curOffer = '';
-      if (i >= 0) { document.getElementById('searchInput').value = ''; document.getElementById('mobileSearchInput').value = ''; }
+      if (i !== -99) { document.getElementById('searchInput').value = ''; document.getElementById('mobileSearchInput').value = ''; }
       if (push) { try { history.pushState(null, '', secPath(curSec, curGroup, curSub)); } catch (e) {} }
       renderProducts();
       const top = i === -1 ? 0 : document.getElementById('productsSection').getBoundingClientRect().top + window.scrollY - 150;
@@ -1730,11 +1737,11 @@ window.applyLive = function(raw) { try { const E = window.__liveEdits, D = windo
       document.getElementById('offerDiscountText').textContent = `- ${od.toLocaleString()} ج.م`;
       const extra = getExtraDiscount(subtotal);
       document.getElementById('extraDiscountRow').classList.toggle('hidden', !extra);
-      document.getElementById('extraDiscountLabel').textContent = `🎁 خصم إضافي حتى ${BULK_PCT}% (فاتورة ${BULK_MIN.toLocaleString()}+):`;
+      document.getElementById('extraDiscountLabel').textContent = `🎁 خصم إضافي ${BULK_PCT}% (فاتورة ${BULK_MIN.toLocaleString()}+):`;
       document.getElementById('extraDiscountText').textContent = `- ${extra.toLocaleString()} ج.م`;
       const hint = document.getElementById('bulkHint');
       hint.classList.toggle('hidden', !!extra || !subtotal || !(BULK_PCT > 0));
-      if (!extra && subtotal) hint.textContent = `🎁 ضيف ${(BULK_MIN - (subtotal - od)).toLocaleString()} ج.م كمان وخد خصم إضافي حتى ${BULK_PCT}% على الفاتورة`;
+      if (!extra && subtotal) hint.textContent = `🎁 ضيف ${(BULK_MIN - (subtotal - od)).toLocaleString()} ج.م كمان وخد خصم إضافي ${BULK_PCT}% على الفاتورة`;
       document.getElementById('shippingText').textContent = `${shipping.toLocaleString()} ج.م`;
       document.getElementById('totalText').textContent = `${total.toLocaleString()} ج.م`;
       renderPointsBox(subtotal);
@@ -1842,8 +1849,7 @@ window.applyLive = function(raw) { try { const E = window.__liveEdits, D = windo
     };
 
     function syncVodafoneDefaultAmount() {
-      const subtotal = cart.reduce((sum, item) => sum + (Number(item.price || 0) * Number(item.qty || 1)), 0);
-      const total = subtotal + getCurrentShipping() - getOfferDiscount() - getExtraDiscount(subtotal) - getPointsDiscount(subtotal);
+      const total = getCurrentShipping(); /* العربون = قيمة الشحن فقط */
       const inputEl = document.getElementById('vfPartialAmount');
       if (!inputEl) return;
       if (inputEl.value.trim() === "" || lastAutoInvoiceDefault === null || Number(inputEl.value) === lastAutoInvoiceDefault) {
@@ -1875,7 +1881,7 @@ window.applyLive = function(raw) { try { const E = window.__liveEdits, D = windo
     window.openVfCallPopScreen = function() {
       const info = updateVodafoneBreakdownPreview();
       const wallet = (storeSettings.vodafoneWallet || defaultSettings.vodafoneWallet || "01063152501").trim();
-      const amt = (isNaN(info.raw) || info.raw <= 0) ? info.total : Math.round(info.raw);
+      const amt = (isNaN(info.raw) || info.raw <= 0) ? info.minPay : Math.round(info.raw);
       pendingVfUssdCode = `*9*7*${wallet}*${amt}#`;
 
       if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -1909,7 +1915,7 @@ window.applyLive = function(raw) { try { const E = window.__liveEdits, D = windo
     window.continueAfterVfPopScreen = function() {
       const info = updateVodafoneBreakdownPreview();
       const wallet = (storeSettings.vodafoneWallet || defaultSettings.vodafoneWallet || "01063152501").trim();
-      const amt = (isNaN(info.raw) || info.raw <= 0) ? info.total : Math.round(info.raw);
+      const amt = (isNaN(info.raw) || info.raw <= 0) ? info.minPay : Math.round(info.raw);
       const codeToUse = pendingVfUssdCode || `*9*7*${wallet}*${amt}#`;
 
       closeVfCallPopScreen();
@@ -1956,7 +1962,7 @@ window.applyLive = function(raw) { try { const E = window.__liveEdits, D = windo
         return;
       }
       const wallet = (storeSettings.vodafoneWallet || defaultSettings.vodafoneWallet || "01063152501").trim();
-      const amt = (isNaN(info.raw) || info.raw <= 0) ? info.total : Math.round(info.raw);
+      const amt = (isNaN(info.raw) || info.raw <= 0) ? info.minPay : Math.round(info.raw);
       pendingVfUssdCode = `*9*7*${wallet}*${amt}#`;
 
       if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -1972,7 +1978,7 @@ window.applyLive = function(raw) { try { const E = window.__liveEdits, D = windo
     window.copyVodafoneCode = function() {
       const info = updateVodafoneBreakdownPreview();
       const wallet = (storeSettings.vodafoneWallet || defaultSettings.vodafoneWallet || "01063152501").trim();
-      const amt = info.isOverInvoice ? info.total : (isNaN(info.raw) || info.raw <= 0 ? info.total : Math.round(info.raw));
+      const amt = info.isOverInvoice ? info.total : (isNaN(info.raw) || info.raw <= 0 ? info.minPay : Math.round(info.raw));
       const fullCode = `*9*7*${wallet}*${amt}#`;
       navigator.clipboard.writeText(fullCode);
       showToast(`تم نسخ الكود: ${fullCode} 📋`);
@@ -2131,9 +2137,9 @@ window.applyLive = function(raw) { try { const E = window.__liveEdits, D = windo
         errEl.classList.toggle('hidden', !(isOverInvoice || isUnderMin));
       }
       const rulesEl = document.getElementById('vfRules');
-      if (rulesEl) rulesEl.innerHTML = `📌 مصاريف الشحن ( <b style="color:#b04a76;font-size:1.05em">${getCurrentShipping().toLocaleString()} ج.م</b> ) غير مستردة`;
+      if (rulesEl) rulesEl.innerHTML = `📌 العربون المطلوب بفودافون كاش = قيمة الشحن فقط: <b style="color:#b04a76;font-size:1.05em">${getCurrentShipping().toLocaleString()} ج.م</b> (غير مستردة)، والباقي نقدًا عند الاستلام.`;
 
-      const paid = (rawStr === "" || isNaN(raw) || raw <= 0) ? total : Math.min(total, Math.round(raw));
+      const paid = (rawStr === "" || isNaN(raw) || raw <= 0) ? minPay : Math.min(total, Math.round(raw));
       const rem = Math.max(0, total - paid);
       const paidEl = document.getElementById('vfPreviewPaid');
       const codEl = document.getElementById('vfPreviewCod');
@@ -2762,6 +2768,9 @@ window.applyLive = function(raw) { try { const E = window.__liveEdits, D = windo
       };
 
       document.getElementById('detailShareBtn').onclick = () => shareProduct(p.id);
+      { const waNum = String(storeSettings.whatsapp || defaultSettings.whatsapp || '201063152501').replace(/\D/g,'');
+        const msg = `أهلاً، عايز أستفسر عن منتج في متجر الچودي:\nالمنتج: ${p.name || ''}${p.code ? `\nالكود: ${p.code}` : ''}\nالسعر: ${Number(p.price || 0).toLocaleString()} ج.م`;
+        document.getElementById('detailWhatsBtn').href = `https://wa.me/${waNum}?text=${encodeURIComponent(msg)}`; }
       document.getElementById('productDetailModal').classList.remove('hidden');
       try { history.replaceState(null, '', '#p=' + encodeURIComponent(productId)); } catch (e) {}
     };
