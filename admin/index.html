@@ -510,6 +510,7 @@ body{font-family:'Cairo',Tahoma,Arial,sans-serif;background:#f8f9fa;color:#1a1a1
   <div id="viewL" class="hidden space-y-3"></div>
   <div id="viewF" class="hidden space-y-3"></div>
   <div id="viewS" class="hidden space-y-3"></div>
+  <div id="viewV" class="hidden space-y-3"></div>
 </main>
 
 <!-- صفحة تفاصيل الصنف -->
@@ -1219,12 +1220,43 @@ window.saveBulk = async () => {
   try { await setDoc(doc(db, "settings", "store"), { bulkMin: m, bulkPct: p }, { merge: true }); S = { ...S, bulkMin: m, bulkPct: p }; bumpVer(); toast("✓ تم حفظ خصم الفاتورة"); renderOffers(); } catch (e) { fail(e); }
 };
 
-// ===== التبويبات والتشغيل =====
-const TABS = [["p", "📋 المنتجات"], ["o", "🧾 الطلبات"], ["r", "📊 التقارير"], ["f", "🎁 العروض"], ["l", "⭐ النقاط"], ["s", "⚙️ الإعدادات"]];
-function renderTabs() { $("tabs").innerHTML = TABS.map(([k, l]) => `<button onclick="setTab('${k}')" class="tb ${tab === k ? "on" : ""}">${l}${k === "p" ? ` (${items.length})` : k === "o" ? ` (${orders.filter(o => o.status === "جديد").length} جديد)` : ""}</button>`).join("") + (["f3RqQlf3Z3UlqgX5nVrLg7kkQkh2", "zNgMlzw8eMUypIPah0Q9Di735Bk2", "RNE3JAXJvrRHeI0yxIsv9OQMHnV2"].includes(auth.currentUser?.uid) ? ` <a href="/visitors.html" class="tb">عدد الزوار</a>` : ""); }
+// ===== عدد الزوار (للأدمن بس، مش بيظهر للجمهور) =====
+async function renderVisitors() {
+  const view = $("viewV");
+  if (!VISITOR_ADMINS.includes(auth.currentUser?.uid)) { view.innerHTML = `<div class="card text-center text-gray-400 py-8 font-bold">التبويب ده متاح لحسابات أدمن محددة بس</div>`; return; }
+  view.innerHTML = `<div class="card text-center text-gray-400 py-8 font-bold">جاري قراءة عدد الزوار…</div>`;
+  const dayKey = d => new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Cairo", year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
+  const days = Array.from({ length: 7 }, (_, i) => dayKey(new Date(Date.now() - i * 86400000)));
+  try {
+    const [totalSnap, ...daySnaps] = await Promise.all([getDoc(doc(db, "stats", "visitors")), ...days.map(d => getDoc(doc(db, "visitor_days", d)))]);
+    const total = totalSnap.exists() && Number.isSafeInteger(totalSnap.data().total) ? totalSnap.data().total : 0;
+    const counts = daySnaps.map(sn => sn.exists() && Number.isSafeInteger(sn.data().count) ? sn.data().count : 0);
+    const week = counts.reduce((a, b) => a + b, 0);
+    const dayName = iso => new Intl.DateTimeFormat("ar-EG", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(iso + "T12:00:00Z"));
+    view.innerHTML = `
+      <div class="grid grid-cols-3 gap-2 text-center">
+        <div class="card"><div class="text-[11px] text-gray-500 font-bold">إجمالي الزيارات</div><div class="font-black text-2xl">${fmt(total)}</div></div>
+        <div class="card"><div class="text-[11px] text-gray-500 font-bold">زيارات النهاردة</div><div class="font-black text-2xl text-blue-700">${fmt(counts[0])}</div></div>
+        <div class="card"><div class="text-[11px] text-gray-500 font-bold">آخر ٧ أيام</div><div class="font-black text-2xl text-green-700">${fmt(week)}</div></div>
+      </div>
+      <div class="card"><div class="font-black text-sm mb-2">👥 الزيارات يوم بيوم (بتوقيت مصر)</div>
+      <table class="w-full text-xs text-center"><tr class="text-gray-500"><th class="text-right">اليوم</th><th>الزيارات</th></tr>
+      ${days.map((d, i) => `<tr class="border-t"><td class="text-right font-bold py-1.5">${i === 0 ? "النهاردة — " : ""}${dayName(d)}</td><td class="font-black">${fmt(counts[i])}</td></tr>`).join("")}
+      </table></div>
+      <p class="text-[11px] text-gray-500 font-bold">كل جلسة تصفح للمتجر بتتحسب زيارة واحدة. الرقم ده للأدمن بس ومش بيظهر للجمهور في المتجر.</p>`;
+  } catch (e) {
+    console.warn(e);
+    view.innerHTML = `<div class="card text-center text-gray-400 py-8 font-bold">${e?.code === "resource-exhausted" ? "عدد الزوار غير متاح مؤقتًا (حصة Firestore اليومية خلصت)، جرّب تاني بعدين" : "تعذّر قراءة عدد الزوار — اتأكد إن قواعد Firestore فيها قاعدة stats/visitors و visitor_days"}</div>`;
+  }
+}
+
+
+const TABS = [["p", "📋 المنتجات"], ["o", "🧾 الطلبات"], ["r", "📊 التقارير"], ["f", "🎁 العروض"], ["l", "⭐ النقاط"], ["v", "👥 عدد الزوار"], ["s", "⚙️ الإعدادات"]];
+const VISITOR_ADMINS = ["f3RqQlf3Z3UlqgX5nVrLg7kkQkh2", "zNgMlzw8eMUypIPah0Q9Di735Bk2", "RNE3JAXJvrRHeI0yxIsv9OQMHnV2"];
+function renderTabs() { $("tabs").innerHTML = TABS.filter(([k]) => k !== "v" || VISITOR_ADMINS.includes(auth.currentUser?.uid)).map(([k, l]) => `<button onclick="setTab('${k}')" class="tb ${tab === k ? "on" : ""}">${l}${k === "p" ? ` (${items.length})` : k === "o" ? ` (${orders.filter(o => o.status === "جديد").length} جديد)` : ""}</button>`).join(""); }
 window.setTab = t => {
-  tab = t; ["P", "O", "R", "L", "S", "F"].forEach(x => $("view" + x).classList.toggle("hidden", x.toLowerCase() !== t)); $("prodTools").classList.toggle("hidden", t !== "p");
-  if (t === "o") { renderOrders(); loadOrdersNew().then(() => { if (tab === "o") renderOrders(); renderTabs(); }); } if (t === "r") renderReports(); if (t === "l") { if (!window._custsLoaded) { window._custsLoaded = true; loadCusts(); } renderPoints(); } if (t === "s") renderSettings(); if (t === "f") renderOffers(); renderTabs();
+  tab = t; ["P", "O", "R", "L", "S", "F", "V"].forEach(x => $("view" + x).classList.toggle("hidden", x.toLowerCase() !== t)); $("prodTools").classList.toggle("hidden", t !== "p");
+  if (t === "o") { renderOrders(); loadOrdersNew().then(() => { if (tab === "o") renderOrders(); renderTabs(); }); } if (t === "r") renderReports(); if (t === "l") { if (!window._custsLoaded) { window._custsLoaded = true; loadCusts(); } renderPoints(); } if (t === "s") renderSettings(); if (t === "f") renderOffers(); if (t === "v") renderVisitors(); renderTabs();
 };
 window.renderList = renderList;
 async function boot() {
