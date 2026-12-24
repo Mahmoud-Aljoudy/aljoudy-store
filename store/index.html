@@ -1049,6 +1049,77 @@ window.addEventListener("error",e=>{try{const m="⚠️ خطأ في الصفحة
     const fallbackProducts = CATALOG;
 
     let appDb = null;
+    /* ===== تحليلات خفيفة للأدمن بس (analytics v2): عدّادات increment فقط، صفر قراءات من المتجر،
+       وكل كتابة fire-and-forget بصمت عشان التحليلات ما تعطّلش التصفح أو الشراء أبدًا.
+       مفيش أي بيانات شخصية: مصدر الزيارة بيتخزن كتصنيف عام، والحملة slug منظّف بس. ===== */
+    const aljDayKey = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+    const aljInc = (coll, id, field) => { try { if (appDb) setDoc(doc(appDb, coll, id), { [field]: increment(1) }, { merge: true }).catch(() => {}); } catch (e) {} };
+    const ALJ_SRC_MAP = { fb: 'facebook', facebook: 'facebook', meta: 'facebook', ig: 'instagram', instagram: 'instagram', wa: 'whatsapp', whatsapp: 'whatsapp', tt: 'tiktok', tiktok: 'tiktok', yt: 'youtube', youtube: 'youtube', google: 'google', tg: 'telegram', telegram: 'telegram' };
+    function aljClassifySource() {
+      try {
+        const q = new URLSearchParams(location.search);
+        const utm = String(q.get('utm_source') || '').trim().toLowerCase();
+        let campaign = String(q.get('utm_campaign') || '').trim().toLowerCase();
+        if (!/^[a-z0-9_-]{1,32}$/.test(campaign)) campaign = '';
+        if (utm) return { src: ALJ_SRC_MAP[utm] || 'other', campaign };
+        const ref = document.referrer || '';
+        if (ref) {
+          let host = '';
+          try { host = new URL(ref).hostname.toLowerCase(); } catch (e) {}
+          if (host && host !== location.hostname.toLowerCase()) {
+            if (host === 'facebook.com' || host.endsWith('.facebook.com')) return { src: 'facebook', campaign };
+            if (host === 'instagram.com' || host.endsWith('.instagram.com')) return { src: 'instagram', campaign };
+            if (host === 't.co') return { src: 'other', campaign };
+            if (host === 'youtube.com' || host.endsWith('.youtube.com') || host === 'youtu.be') return { src: 'youtube', campaign };
+            if (host === 'tiktok.com' || host.endsWith('.tiktok.com')) return { src: 'tiktok', campaign };
+            if (host === 'web.whatsapp.com' || host === 'whatsapp.com' || host.endsWith('.whatsapp.com')) return { src: 'whatsapp', campaign };
+            if (host === 't.me' || host === 'telegram.org' || host.endsWith('.telegram.org')) return { src: 'telegram', campaign };
+            if (/(^|\.)google\.[a-z.]+$/.test(host)) return { src: 'google', campaign };
+            return { src: 'other', campaign };
+          }
+        }
+        return { src: 'direct', campaign };
+      } catch (e) { return { src: 'direct', campaign: '' }; }
+    }
+    /* مصدر الجلسة بيتحسب مرة واحدة ويتخزن للجلسة (لختم الطلب)، والعدّ بيحصل مرة واحدة بس */
+    function aljSessionSource() {
+      try {
+        const saved = JSON.parse(sessionStorage.getItem('alj_src') || 'null');
+        if (saved && saved.src) return saved;
+      } catch (e) {}
+      const v = aljClassifySource();
+      try { sessionStorage.setItem('alj_src', JSON.stringify(v)); } catch (e) {}
+      return v;
+    }
+    function aljCountSource() {
+      try {
+        if (sessionStorage.getItem('alj_src_counted')) return;
+        sessionStorage.setItem('alj_src_counted', '1');
+        const { src, campaign } = aljSessionSource();
+        aljInc('analytics_days', aljDayKey(), 'src_' + src);
+        if (campaign) aljInc('analytics_campaigns', campaign, 'count');
+      } catch (e) {}
+    }
+    /* عدّ منتج مرة واحدة في الجلسة (مشاهدة/إضافة للسلة) — سقف 100 منتج للجلسة */
+    function aljCountProduct(key, productId, field) {
+      try {
+        const id = String(productId);
+        if (!/^[A-Za-z0-9_-]{1,64}$/.test(id)) return;
+        let seen = [];
+        try { seen = JSON.parse(sessionStorage.getItem(key) || '[]'); } catch (e) {}
+        if (!Array.isArray(seen) || seen.includes(id) || seen.length >= 100) return;
+        seen.push(id);
+        try { sessionStorage.setItem(key, JSON.stringify(seen)); } catch (e) {}
+        aljInc('product_stats', id, field);
+      } catch (e) {}
+    }
+    function aljCountCartSession() {
+      try {
+        if (sessionStorage.getItem('alj_cart_counted')) return;
+        sessionStorage.setItem('alj_cart_counted', '1');
+        aljInc('analytics_days', aljDayKey(), 'cart_sessions');
+      } catch (e) {}
+    }
     let appAuth = null;
     let storeSettings = { ...defaultSettings };
     let products = [...fallbackProducts];
@@ -1232,6 +1303,7 @@ window.applyLive = function(raw) { try { const E = window.__liveEdits, D = windo
             setDoc(doc(appDb, 'stats', 'visitors'), { total: increment(1) }, { merge: true }).catch(() => {});
             setDoc(doc(appDb, 'visitor_days', day), { count: increment(1) }, { merge: true }).catch(() => {});
           }
+          aljCountSource(); /* مصدر الزيارة + الحملة، مرة واحدة في الجلسة */
         } catch (e) {}
         appAuth = getAuth(app);
         initAccount();
@@ -1546,6 +1618,8 @@ window.applyLive = function(raw) { try { const E = window.__liveEdits, D = windo
         cart.push({ ...lite, color, size, qty: 1 });
       }
 
+      aljCountProduct('alj_carted', product.id, 'carts');
+      aljCountCartSession();
       saveCartToStorage();
       updateCartUI();
       const opt = [color, size].filter(Boolean).join(' / ');
@@ -2226,6 +2300,8 @@ window.applyLive = function(raw) { try { const E = window.__liveEdits, D = windo
         pointsDiscount: curUser ? getPointsDiscount(subtotal) : 0,
         pointsEarned: 0,
         pointsGranted: false,
+        src: aljSessionSource().src,
+        campaign: aljSessionSource().campaign,
         createdAt: createdAtIso
       };
 
@@ -2235,6 +2311,7 @@ window.applyLive = function(raw) { try { const E = window.__liveEdits, D = windo
           try {
             const docRef = await addDoc(collection(appDb, "orders"), orderPayload);
             orderRef = docRef.id.slice(-6).toUpperCase();
+            aljInc('analytics_days', aljDayKey(), 'orders'); /* طلب مكتمل — عدّاد تحليلات بس */
           } catch (err) {
             console.error("Order save error:", err); window._orderErr = err.code || err.message;
           }
@@ -2578,6 +2655,7 @@ window.applyLive = function(raw) { try { const E = window.__liveEdits, D = windo
     window.openProductDetail = function(productId) {
       const p = products.find(item => String(item.id) === String(productId));
       if (!p) return;
+      aljCountProduct('alj_viewed', p.id, 'views');
       const colors = colorsOf(p), sizes = sizesOf(p);
       const currentColor = selectedColors[p.id] || firstAvail(p, 'c', colors);
       const currentSize = selectedSizes[p.id] || firstAvail(p, 's', sizes);
