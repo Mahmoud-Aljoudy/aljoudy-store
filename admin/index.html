@@ -1005,19 +1005,28 @@ window.saveDetail = async () => {
 window.deleteFromDetail = async () => { if (!confirm("حذف الصنف نهائياً؟")) return; if (await removeProduct(editingId)) { closeDetail(); renderList(); } };
 
 // ===== الطلبات =====
-async function loadOrders() { try { orders = (await getDocs(collection(db, "orders"))).docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt))); } catch (e) { fail(e, "تعذر تحميل الطلبات"); } }
+let _ordersLoaded = false, _ordersCheckedAt = 0, _ordersInFlight = null;
+async function loadOrders() { try { orders = (await getDocs(collection(db, "orders"))).docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt))); _ordersLoaded = true; _ordersCheckedAt = Date.now(); } catch (e) { fail(e, "تعذر تحميل الطلبات"); } }
 /* قراءات أقل: الطلبات بتتخزن على الجهاز وبنجيب الجديد بس (createdAt أكبر من آخر طلب) بدل تحميل الكل كل 90 ثانية */
 const OC_KEY = "alj_admin_orders_v2";
 const saveOrdersCache = () => { try { const s = JSON.stringify(orders); if (s.length < 3000000) localStorage.setItem(OC_KEY, s); } catch (e) {} };
 const readOrdersCache = () => { try { const c = JSON.parse(localStorage.getItem(OC_KEY) || "null"); return Array.isArray(c) && c.length ? c : null; } catch (e) { return null; } };
-async function loadOrdersNew() {
-  if (!orders.length) { await loadOrders(); saveOrdersCache(); return; }
-  try {
-    const last = orders.reduce((m, o) => String(o.createdAt || "") > m ? String(o.createdAt) : m, "");
-    const snap = await getDocs(query(collection(db, "orders"), where("createdAt", ">", last)));
-    if (!snap.empty) { const have = new Set(orders.map(o => o.id)); snap.docs.forEach(d => { if (!have.has(d.id)) orders.push({ id: d.id, ...d.data() }); }); orders.sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt))); }
-    saveOrdersCache();
-  } catch (e) { console.warn("orders incremental", e); }
+/* قراءات أقل: فحص الطلبات الجديدة بيحصل مرة كل 5 دقايق بالكتير (وكل فحص فاضي = قراءة واحدة على الأقل)،
+   والفحوصات المتزامنة بتتدمج في طلب واحد. زرار 🔄 في تبويب الطلبات بيجبر تحديث كامل في أي وقت. */
+async function loadOrdersNew(force) {
+  if (_ordersInFlight) return _ordersInFlight;
+  if (!force && _ordersLoaded && Date.now() - _ordersCheckedAt < 5 * 60000) return;
+  _ordersInFlight = (async () => {
+    if (!_ordersLoaded && !orders.length) { await loadOrders(); saveOrdersCache(); return; }
+    try {
+      const last = orders.reduce((m, o) => String(o.createdAt || "") > m ? String(o.createdAt) : m, "");
+      const snap = await getDocs(query(collection(db, "orders"), where("createdAt", ">", last)));
+      if (!snap.empty) { const have = new Set(orders.map(o => o.id)); snap.docs.forEach(d => { if (!have.has(d.id)) orders.push({ id: d.id, ...d.data() }); }); orders.sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt))); }
+      _ordersLoaded = true; _ordersCheckedAt = Date.now();
+      saveOrdersCache();
+    } catch (e) { _ordersCheckedAt = Date.now(); console.warn("orders incremental", e); }
+  })();
+  try { await _ordersInFlight; } finally { _ordersInFlight = null; }
 }
 const stB = s => `<span class="b ${STC[s] || "bg-gray-100"}">${esc(s)}</span>`;
 function renderOrders() {
@@ -1073,7 +1082,7 @@ window.setStatus = async (id, val) => {
     }
     await updateDoc(doc(db, "orders", id), upd); Object.assign(o, upd); saveOrdersCache(); toast("✓ تم تحديث الحالة" + (upd.pointsGranted ? ` ومنح ${upd.pointsEarned} نقطة` : ""));
     renderOrders();
-    if (pointsChanged) loadCusts();
+    if (pointsChanged && window._custsLoaded) loadCusts(true); /* قراءات أقل: منحمّلش العملاء كلهم لو تبويب النقاط لسه ماتفتحش */
   } catch (e) { toast("تعذر تحديث الحالة: " + e.message, 1); }
 };
 
@@ -1109,7 +1118,13 @@ function renderReports() {
   ${sold.length ? sec("🏆 الأصناف الأكثر مبيعاً", top, a => line(a, `${a.qty} قطعة • ${fmt(a.rev)} ج${a.known ? ` • ربح ${fmt(a.pr)} ج` : ""}${a.est ? " *" : ""}`), "") + `<div class="card"><div class="font-black text-sm mb-2">📂 الأقسام (من المبيعات)</div><table class="w-full text-xs text-center"><tr class="text-gray-500"><th class="text-right">القسم › الفئة</th><th>قطع</th><th>مبيعات</th><th>ربح</th></tr>${Object.entries(cats).sort((a, b) => b[1].rev - a[1].rev).map(([k, c]) => `<tr class="border-t"><td class="text-right font-bold py-1.5">${esc(k)}</td><td>${c.qty}</td><td>${fmt(c.rev)}</td><td>${c.has ? fmt(c.pr) : "—"}</td></tr>`).join("")}</table></div>` : `<div class="card text-center text-gray-400 py-8 font-bold">لا توجد مبيعات بعد — لما طلب يوصل لحالة "تم التسليم" هيظهر هنا</div>`}`;
 }
 // ===== النقاط =====
-async function loadCusts() { try { custs = (await getDocs(collection(db, "customers"))).docs.map(d => ({ uid: d.id, ...d.data() })); } catch (e) { console.warn(e); } if (tab === "l") renderPoints(); }
+let _custsLoadedAt = 0, _custsInFlight = null;
+async function loadCusts(force) {
+  if (_custsInFlight) return _custsInFlight;
+  if (!force && _custsLoadedAt && Date.now() - _custsLoadedAt < 10 * 60000) { if (tab === "l") renderPoints(); return; }
+  _custsInFlight = (async () => { try { custs = (await getDocs(collection(db, "customers"))).docs.map(d => ({ uid: d.id, ...d.data() })); _custsLoadedAt = Date.now(); window._custsLoaded = true; } catch (e) { console.warn(e); } if (tab === "l") renderPoints(); })();
+  try { await _custsInFlight; } finally { _custsInFlight = null; }
+}
 function renderPoints() {
   const L = loy(), val = p => Math.floor(num(p) / L.redeemPoints * L.redeemValue), tot = custs.reduce((s, c) => s + num(c.points), 0);
   const spent = uid => orders.filter(o => o.uid === uid && o.status === "تم التسليم").reduce((s, o) => s + num(o.total), 0), cnt = uid => orders.filter(o => o.uid === uid).length;
@@ -1119,7 +1134,7 @@ function renderPoints() {
     (rows.length ? rows.map(c => `<div class="card text-xs flex items-center justify-between gap-2"><div class="min-w-0"><div class="font-black truncate">${esc(c.name || "بدون اسم")}</div><div class="text-gray-500" dir="ltr">${esc(c.phone || "—")}</div><div class="text-gray-400 truncate">${esc(c.email || "")}</div><div class="text-gray-500">${cnt(c.uid)} طلب • مشتريات ${fmt(spent(c.uid))} ج</div></div>
     <div class="text-center shrink-0"><div class="font-black text-lg text-amber-700">${fmt(c.points)}</div><div class="text-[10px] text-gray-500">≈ ${fmt(val(c.points))} ج</div><button onclick="adjPoints('${c.uid}')" class="b bg-gray-100 mt-1">± تعديل</button></div></div>`).join("") : `<div class="card text-center text-gray-400 py-8 font-bold">لا يوجد عملاء مسجلين بعد</div>`);
 }
-window.adjPoints = async uid => { const d = prompt("اكتب عدد النقاط للإضافة (أو بالسالب للخصم):"); const n = parseInt(d); if (!n) return; try { await setDoc(doc(db, "customers", uid), { points: increment(n) }, { merge: true }); await loadCusts(); toast("✓ تم تعديل النقاط"); } catch (e) { fail(e); } };
+window.adjPoints = async uid => { const d = prompt("اكتب عدد النقاط للإضافة (أو بالسالب للخصم):"); const n = parseInt(d); if (!n) return; try { await setDoc(doc(db, "customers", uid), { points: increment(n) }, { merge: true }); const c = custs.find(x => x.uid === uid); if (c) { c.points = num(c.points) + n; renderPoints(); } else await loadCusts(true); toast("✓ تم تعديل النقاط"); } catch (e) { fail(e); } };
 
 // ===== الإعدادات =====
 const tf = (id, l, v, t = "text") => `<div><label class="text-[11px] font-bold text-gray-600">${l}</label><input id="s_${id}" type="${t}" value="${esc(v ?? "")}" class="fld" /></div>`;
@@ -1221,19 +1236,22 @@ window.saveBulk = async () => {
 };
 
 // ===== عدد الزوار (للأدمن بس، مش بيظهر للجمهور) =====
-async function renderVisitors() {
+/* quota-analytics v1: أرقام الزوار بتتخزن 10 دقايق (8 قراءات في كل فتح للتبويب)، وإحصائيات الطلبات
+   بتتحسب من مصفوفة orders المحمّلة أصلاً — من غير أي قراءة Firestore إضافية. */
+let _visCache = null;
+window.refreshVisitors = async () => { await loadOrdersNew(true); renderVisitors(true); };
+function paintVisitors(total, counts) {
   const view = $("viewV");
-  if (!canSeeVisitors()) { view.innerHTML = `<div class="card text-center text-gray-400 py-8 font-bold">التبويب ده متاح لحسابات أدمن محددة بس</div>`; return; }
-  view.innerHTML = `<div class="card text-center text-gray-400 py-8 font-bold">جاري قراءة عدد الزوار…</div>`;
   const dayKey = d => new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Cairo", year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
   const days = Array.from({ length: 7 }, (_, i) => dayKey(new Date(Date.now() - i * 86400000)));
-  try {
-    const [totalSnap, ...daySnaps] = await Promise.all([getDoc(doc(db, "stats", "visitors")), ...days.map(d => getDoc(doc(db, "visitor_days", d)))]);
-    const total = totalSnap.exists() && Number.isSafeInteger(totalSnap.data().total) ? totalSnap.data().total : 0;
-    const counts = daySnaps.map(sn => sn.exists() && Number.isSafeInteger(sn.data().count) ? sn.data().count : 0);
-    const week = counts.reduce((a, b) => a + b, 0);
-    const dayName = iso => new Intl.DateTimeFormat("ar-EG", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(iso + "T12:00:00Z"));
-    view.innerHTML = `
+  const week = counts.reduce((a, b) => a + b, 0);
+  const dayName = iso => new Intl.DateTimeFormat("ar-EG", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(iso + "T12:00:00Z"));
+  const delivered = orders.filter(o => o.status === "تم التسليم").length;
+  const sinceTs = Date.parse("2026-12-23T22:00:00Z"); /* 2026-12-24 00:00 بتوقيت مصر — بداية عدّ الزوار */
+  const orderTs = o => { const t = typeof o.createdAt === "number" ? o.createdAt : Date.parse(o.createdAt); return Number.isFinite(t) ? t : NaN; };
+  const sinceOrders = orders.filter(o => orderTs(o) >= sinceTs).length;
+  const conv = total > 0 ? sinceOrders / total * 100 : null;
+  view.innerHTML = `
       <div class="grid grid-cols-3 gap-2 text-center">
         <div class="card"><div class="text-[11px] text-gray-500 font-bold">إجمالي الزيارات</div><div class="font-black text-2xl">${fmt(total)}</div></div>
         <div class="card"><div class="text-[11px] text-gray-500 font-bold">زيارات النهاردة</div><div class="font-black text-2xl text-blue-700">${fmt(counts[0])}</div></div>
@@ -1243,7 +1261,30 @@ async function renderVisitors() {
       <table class="w-full text-xs text-center"><tr class="text-gray-500"><th class="text-right">اليوم</th><th>الزيارات</th></tr>
       ${days.map((d, i) => `<tr class="border-t"><td class="text-right font-bold py-1.5">${i === 0 ? "النهاردة — " : ""}${dayName(d)}</td><td class="font-black">${fmt(counts[i])}</td></tr>`).join("")}
       </table></div>
+      <div class="grid grid-cols-3 gap-2 text-center">
+        <div class="card"><div class="text-[11px] text-gray-500 font-bold">كل الطلبات</div><div class="font-black text-2xl">${fmt(orders.length)}</div></div>
+        <div class="card"><div class="text-[11px] text-gray-500 font-bold">طلبات تم التسليم</div><div class="font-black text-2xl text-green-700">${fmt(delivered)}</div></div>
+        <div class="card"><div class="text-[11px] text-gray-500 font-bold">طلبات من ٢٤ ديسمبر</div><div class="font-black text-2xl text-blue-700">${fmt(sinceOrders)}</div></div>
+      </div>
+      <div class="card text-center"><div class="text-[11px] text-gray-500 font-bold">معدل التحويل التقريبي (طلبات من ٢٤ ديسمبر ÷ إجمالي الزيارات)</div><div class="font-black text-2xl text-purple-700">${conv === null ? "—" : conv.toFixed(conv < 1 ? 2 : 1) + "٪"}</div>
+      <div class="text-[11px] text-gray-500 font-bold mt-1">تقريبي لأن عدّ الزوار بدأ ٢٤ ديسمبر ٢٠٢٦، فالطلبات محسوبة من نفس التاريخ، وكل زيارة = جلسة تصفح واحدة مش شخص واحد. أرقام الطلبات من البيانات المحمّلة على الجهاز.</div></div>
+      <div class="flex items-center gap-2"><button onclick="refreshVisitors()" class="tb">🔄 تحديث الأرقام</button><span class="text-[11px] text-gray-500 font-bold">الأرقام بتتخزن ١٠ دقايق لتوفير قراءات Firestore — الزرار بيجيب أحدث أرقام فورًا.</span></div>
       <p class="text-[11px] text-gray-500 font-bold">كل جلسة تصفح للمتجر بتتحسب زيارة واحدة. الرقم ده للأدمن بس ومش بيظهر للجمهور في المتجر.</p>`;
+}
+async function renderVisitors(force) {
+  const view = $("viewV");
+  if (!canSeeVisitors()) { view.innerHTML = `<div class="card text-center text-gray-400 py-8 font-bold">التبويب ده متاح لحسابات أدمن محددة بس</div>`; return; }
+  if (!_ordersLoaded) await loadOrdersNew(); /* نفس التحميل الكسول بتاع تبويب الطلبات، مش قراءة منفصلة للإحصائيات */
+  if (!force && _visCache && Date.now() - _visCache.t < 10 * 60000) { paintVisitors(_visCache.total, _visCache.counts); return; }
+  view.innerHTML = `<div class="card text-center text-gray-400 py-8 font-bold">جاري قراءة عدد الزوار…</div>`;
+  const dayKey = d => new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Cairo", year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
+  const days = Array.from({ length: 7 }, (_, i) => dayKey(new Date(Date.now() - i * 86400000)));
+  try {
+    const [totalSnap, ...daySnaps] = await Promise.all([getDoc(doc(db, "stats", "visitors")), ...days.map(d => getDoc(doc(db, "visitor_days", d)))]);
+    const total = totalSnap.exists() && Number.isSafeInteger(totalSnap.data().total) ? totalSnap.data().total : 0;
+    const counts = daySnaps.map(sn => sn.exists() && Number.isSafeInteger(sn.data().count) ? sn.data().count : 0);
+    _visCache = { t: Date.now(), total, counts };
+    paintVisitors(total, counts);
   } catch (e) {
     console.warn(e);
     view.innerHTML = `<div class="card text-center text-gray-400 py-8 font-bold">${e?.code === "resource-exhausted" ? "عدد الزوار غير متاح مؤقتًا (حصة Firestore اليومية خلصت)، جرّب تاني بعدين" : "تعذّر قراءة عدد الزوار — اتأكد إن قواعد Firestore فيها قاعدة stats/visitors و visitor_days"}</div>`;
@@ -1258,7 +1299,7 @@ const canSeeVisitors = () => VISITOR_ADMINS.includes(auth.currentUser?.uid) || V
 function renderTabs() { $("tabs").innerHTML = TABS.filter(([k]) => k !== "v" || canSeeVisitors()).map(([k, l]) => `<button onclick="setTab('${k}')" class="tb ${tab === k ? "on" : ""}">${l}${k === "p" ? ` (${items.length})` : k === "o" ? ` (${orders.filter(o => o.status === "جديد").length} جديد)` : ""}</button>`).join(""); }
 window.setTab = t => {
   tab = t; ["P", "O", "R", "L", "S", "F", "V"].forEach(x => $("view" + x).classList.toggle("hidden", x.toLowerCase() !== t)); $("prodTools").classList.toggle("hidden", t !== "p");
-  if (t === "o") { renderOrders(); loadOrdersNew().then(() => { if (tab === "o") renderOrders(); renderTabs(); }); } if (t === "r") renderReports(); if (t === "l") { if (!window._custsLoaded) { window._custsLoaded = true; loadCusts(); } renderPoints(); } if (t === "s") renderSettings(); if (t === "f") renderOffers(); if (t === "v") renderVisitors(); renderTabs();
+  if (t === "o") { renderOrders(); loadOrdersNew().then(() => { if (tab === "o") renderOrders(); renderTabs(); }); } if (t === "r") renderReports(); if (t === "l") { loadCusts(); renderPoints(); } if (t === "s") renderSettings(); if (t === "f") renderOffers(); if (t === "v") renderVisitors(); renderTabs();
 };
 window.renderList = renderList;
 async function boot() {
@@ -1267,13 +1308,13 @@ async function boot() {
   if (cached) { try { items = cached.map(norm); initFilters(); renderList(); renderTabs(); shownFromCache = true; } catch (e) { console.warn(e); } }
   /* 2) تحميل كل حاجة مع بعض بدل ما تستنى واحدة ورا التانية */
   const pSet = getDoc(doc(db, "settings", "store")).then(s => { if (s.exists()) S = s.data(); }).catch(e => console.warn(e));
-  const oc = readOrdersCache(); if (oc) orders = oc;
+  const oc = readOrdersCache(); if (oc) { orders = oc; _ordersLoaded = true; }
   const pOrd = oc ? Promise.resolve() : loadOrdersNew(); /* فتح اللوحة: من الجهاز بس، الطلبات الجديدة بتتجاب لما تفتح تبويب الطلبات أو كل 5 دقايق */
   /* قراءات أقل: لو نسخة الجهاز لسه بنفس catalogVer (آخر تعديل) منحمّلش المنتجات والتكاليف من Firestore تاني */
   await pSet;
   const cf = readCacheFull();
   const pcOk = !cf || S.productsCount === undefined || Number(cf.count) === Number(S.productsCount);
-  const fresh = cf && cf.ver && String(cf.ver) === String(S.catalogVer || "") && (Date.now() - (cf.t || 0)) < 24 * 3600 * 1000 && pcOk;
+  const fresh = cf && cf.ver && String(cf.ver) === String(S.catalogVer || "") && (Date.now() - (cf.t || 0)) < 7 * 24 * 3600 * 1000 /* نفس catalogVer = مفيش تعديلات، فالنسخة المحلية صالحة لحد أسبوع */ && pcOk;
   if (!(shownFromCache && fresh)) { try { await loadProducts(); } catch (e) { fail(e, "تعذر تحميل المنتجات"); } }
   const dirty = items.some(p => $("code_" + p.id) && isDirty(p));
   if (!shownFromCache) initFilters();
