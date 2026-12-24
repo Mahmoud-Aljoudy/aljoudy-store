@@ -655,7 +655,7 @@ window.addEventListener("error",e=>{try{const m="⚠️ خطأ في الصفحة
       <div>
         <h5 class="text-white font-bold mb-3">العنوان والتواصل</h5>
         <ul class="space-y-2 text-sm text-gray-400">
-          <li>📍 <strong class="text-gray-200">العنوان:</strong> <span id="footerAddress">كفر بتبس بجوار الجمعية الزراعية، محافظة المنوفية، مركز تلا</span></li>
+          <li>📍 <strong class="text-gray-200">العنوان:</strong> <span id="footerAddress">محافظة المنوفية، مركز تلا، كفر بتبس بجوار الجمعية الزراعية</span></li>
           <li>📞 <strong class="text-gray-200">هاتف وواتساب:</strong> <a id="footerPhoneLink" href="tel:01063152501" class="text-pink-400 font-bold" dir="ltr"><span id="footerPhoneText">01063152501</span></a></li>
           <li>💳 <strong class="text-gray-200">فودافون كاش:</strong> <span id="footerVodafone" class="text-pink-400 font-bold" dir="ltr">01063152501</span></li>
         </ul>
@@ -1020,7 +1020,7 @@ window.addEventListener("error",e=>{try{const m="⚠️ خطأ في الصفحة
       heroTitle: "كل اللي بيتك وعيلتك محتاجينه من الچودي",
       heroSubtitle: "مفروشات فاخرة • ملابس رجالي وحريمي وأطفال • إكسسوارات ونظارات وساعات • كتب وأدوات مكتبية — بأسعار تنافسية وتوصيل لحد باب البيت.",
       heroPriceBadge: "أدوات مكتبية تبدأ من 8 ج.م",
-      address: "كفر بتبس بجوار الجمعية الزراعية، محافظة المنوفية، مركز تلا",
+      address: "محافظة المنوفية، مركز تلا، كفر بتبس بجوار الجمعية الزراعية",
       phone: "01063152501",
       whatsapp: "201063152501",
       vodafoneWallet: "01063152501",
@@ -1116,7 +1116,7 @@ window.applyLive = function(raw) { try { const E = window.__liveEdits, D = windo
       document.getElementById('heroSubtitle').textContent = s.heroSubtitle || defaultSettings.heroSubtitle;
       document.getElementById('heroPriceBadge').textContent = /أسعار تبدأ من\s*8/.test(String(s.heroPriceBadge || '')) ? defaultSettings.heroPriceBadge : (s.heroPriceBadge || defaultSettings.heroPriceBadge);
       document.getElementById('footerTitle').textContent = s.storeName || "الچودي";
-      document.getElementById('footerAddress').textContent = s.address || defaultSettings.address;
+      document.getElementById('footerAddress').textContent = /كفر بتبس بجوار الجمعية الزراعية، محافظة المنوفية/.test(String(s.address || '')) ? defaultSettings.address : (s.address || defaultSettings.address);
       document.getElementById('footerPhoneText').textContent = s.phone || defaultSettings.phone;
       document.getElementById('footerPhoneLink').href = `tel:${s.phone || defaultSettings.phone}`;
       document.getElementById('footerVodafone').textContent = s.vodafoneWallet || defaultSettings.vodafoneWallet;
