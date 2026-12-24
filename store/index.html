@@ -5,6 +5,19 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>الچودي | مفروشات • ملابس • إكسسوارات • مكتبة</title>
   <meta name="description" content="متجر الچودي: مفروشات، ملابس رجالي وحريمي وأطفال، إكسسوارات، وأدوات مكتبية — شحن لجميع المحافظات والدفع عند الاستلام." />
+  <link rel="canonical" href="https://aljoudy2026.web.app/" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="الچودي" />
+  <meta property="og:locale" content="ar_EG" />
+  <meta property="og:title" content="الچودي | مفروشات • ملابس • إكسسوارات • مكتبة" />
+  <meta property="og:description" content="متجر الچودي: مفروشات، ملابس رجالي وحريمي وأطفال، إكسسوارات، وأدوات مكتبية — شحن لجميع المحافظات والدفع عند الاستلام." />
+  <meta property="og:url" content="https://aljoudy2026.web.app/" />
+  <meta property="og:image" content="https://aljoudy2026.web.app/icon-512.png" />
+  <meta property="og:image:alt" content="شعار متجر الچودي" />
+  <meta name="twitter:card" content="summary" />
+  <meta name="twitter:title" content="الچودي | مفروشات • ملابس • إكسسوارات • مكتبة" />
+  <meta name="twitter:description" content="متجر الچودي: مفروشات، ملابس رجالي وحريمي وأطفال، إكسسوارات، وأدوات مكتبية — شحن لجميع المحافظات والدفع عند الاستلام." />
+  <meta name="twitter:image" content="https://aljoudy2026.web.app/icon-512.png" />
   <script>try{if(Date.now()>=Date.UTC(2027,0,7,21,0,0))document.documentElement.classList.add("ny-off")}catch(e){}</script>
   <style id="aljBoot">html.alj-wait body{opacity:0}body{transition:opacity .25s}</style>
   <script>
@@ -477,6 +490,11 @@ window.addEventListener("error",e=>{try{const m="⚠️ خطأ في الصفحة
     .chip:hover{border-color:#ec4899}
     .chip.on{background:#3b0764;color:#fff;border-color:#3b0764}
     .chip.sub.on{background:#ec4899;color:#3b0764;border-color:#ec4899}
+    /* زر واتساب العائم: شمال الشاشة (بعيد عن التوست يمين)، وتحت درج السلة z-50 فيتغطى لما يفتح */
+    #waFloat{position:fixed;left:16px;bottom:calc(18px + env(safe-area-inset-bottom,0px));z-index:45;width:56px;height:56px;border-radius:50%;background:#25d366;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 20px rgba(0,0,0,.28);transition:bottom .25s ease,transform .15s ease}
+    #waFloat:hover{transform:scale(1.06)}
+    #waFloat:focus-visible{outline:3px solid #128c7e;outline-offset:3px}
+    #waFloat.wa-raised{bottom:calc(96px + env(safe-area-inset-bottom,0px))}
   </style>
   <link rel="manifest" href="/manifest.webmanifest" />
   <meta name="theme-color" content="#ec4899" />
@@ -569,7 +587,7 @@ window.addEventListener("error",e=>{try{const m="⚠️ خطأ في الصفحة
       <div class="grid md:grid-cols-2 items-center p-6 sm:p-10 gap-6">
         <div class="space-y-4 z-10">
           <span class="inline-block bg-pink-400/20 text-pink-300 border border-pink-400/40 text-xs font-bold px-3 py-1 rounded-full">
-            ✨ فخامة تليق بملكك
+            🚀 أسرع دليفري في مصر
           </span>
           <h2 id="heroTitle" class="text-2xl sm:text-4xl font-black leading-snug">
             كل اللي بيتك وعيلتك محتاجينه من <span class="text-pink-400">الچودي</span>
@@ -579,7 +597,7 @@ window.addEventListener("error",e=>{try{const m="⚠️ خطأ في الصفحة
           </p>
           <div class="flex flex-wrap items-center gap-4 pt-1">
             <div id="heroPriceBadge" class="bg-pink-500 text-gray-950 font-black px-5 py-2.5 rounded-xl text-base sm:text-lg shadow">
-              أسعار تبدأ من 8 ج.م
+              أدوات مكتبية تبدأ من 8 ج.م
             </div>
             <a href="#productsSection" class="bg-white/10 hover:bg-white/20 text-white font-bold px-5 py-2.5 rounded-xl text-sm transition">
               تصفح العروض ↓
@@ -1001,7 +1019,7 @@ window.addEventListener("error",e=>{try{const m="⚠️ خطأ في الصفحة
       topBannerText: "👑 الچودي — مفروشات • ملابس • إكسسوارات • مكتبة — شحن لجميع المحافظات والدفع عند الاستلام",
       heroTitle: "كل اللي بيتك وعيلتك محتاجينه من الچودي",
       heroSubtitle: "مفروشات فاخرة • ملابس رجالي وحريمي وأطفال • إكسسوارات ونظارات وساعات • كتب وأدوات مكتبية — بأسعار تنافسية وتوصيل لحد باب البيت.",
-      heroPriceBadge: "أسعار تبدأ من 8 ج.م",
+      heroPriceBadge: "أدوات مكتبية تبدأ من 8 ج.م",
       address: "كفر بتبس بجوار الجمعية الزراعية، محافظة المنوفية، مركز تلا",
       phone: "01063152501",
       whatsapp: "201063152501",
@@ -1096,7 +1114,7 @@ window.applyLive = function(raw) { try { const E = window.__liveEdits, D = windo
         `<span class="text-pink-400">${esc(safeStoreName)}</span>`
       );
       document.getElementById('heroSubtitle').textContent = s.heroSubtitle || defaultSettings.heroSubtitle;
-      document.getElementById('heroPriceBadge').textContent = s.heroPriceBadge || defaultSettings.heroPriceBadge;
+      document.getElementById('heroPriceBadge').textContent = /أسعار تبدأ من\s*8/.test(String(s.heroPriceBadge || '')) ? defaultSettings.heroPriceBadge : (s.heroPriceBadge || defaultSettings.heroPriceBadge);
       document.getElementById('footerTitle').textContent = s.storeName || "الچودي";
       document.getElementById('footerAddress').textContent = s.address || defaultSettings.address;
       document.getElementById('footerPhoneText').textContent = s.phone || defaultSettings.phone;
@@ -2850,6 +2868,16 @@ window.applyLive = function(raw) { try { const E = window.__liveEdits, D = windo
       </div>
     </div>
   </div>
+
+
+<!-- زر واتساب عائم للاستفسار -->
+<a id="waFloat" href="https://wa.me/201063152501?text=%D8%A3%D9%87%D9%84%D9%8B%D8%A7%D8%8C%20%D8%B9%D8%A7%D9%8A%D8%B2%20%D8%A3%D8%B3%D8%AA%D9%81%D8%B3%D8%B1%20%D8%B9%D9%86%20%D9%85%D9%86%D8%AA%D8%AC%20%D9%81%D9%8A%20%D9%85%D8%AA%D8%AC%D8%B1%20%D8%A7%D9%84%DA%86%D9%88%D8%AF%D9%8A" target="_blank" rel="noopener" aria-label="استفسر عن منتج على واتساب" title="استفسر على واتساب">
+  <svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path fill="#fff" d="M16 3C9.4 3 4 8.1 4 14.4c0 2.5.8 4.8 2.3 6.7L4.6 29l8-2.1c1 .3 2.2.5 3.4.5 6.6 0 12-5.1 12-11.4S22.6 3 16 3z"/><svg x="8" y="6.5" width="16" height="16" viewBox="0 0 24 24"><path fill="#25d366" d="M6.62 10.79c1.44 2.83 3.76 5.14 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z"/></svg></svg>
+</a>
+<script>
+/* ارفع زر واتساب فوق شريط تثبيت التطبيق لما يظهر عشان ما يغطيهوش */
+document.addEventListener('DOMContentLoaded',function(){var wa=document.getElementById('waFloat'),bar=document.getElementById('apkBar');if(!wa||!bar)return;function sync(){wa.classList.toggle('wa-raised',bar.style.display==='flex');}sync();try{new MutationObserver(sync).observe(bar,{attributes:true,attributeFilter:['style']});}catch(e){}});
+</script>
 
 <!-- تثبيت تطبيق أندرويد (APK) — يظهر لمستخدمي أندرويد على المتصفح فقط -->
 <div id="apkBar" style="display:none;position:fixed;left:10px;right:10px;bottom:10px;z-index:9999;background:#3b0764;color:#fff;border-radius:16px;padding:10px 12px;box-shadow:0 6px 24px rgba(0,0,0,.35);font-family:Cairo,system-ui,sans-serif;direction:rtl;align-items:center;gap:10px">
