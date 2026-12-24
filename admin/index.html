@@ -553,7 +553,7 @@ body{font-family:'Cairo',Tahoma,Arial,sans-serif;background:#f8f9fa;color:#1a1a1
 <script type="module">
 const FB_V = "11.0.1";
 const _wt = (p, ms) => Promise.race([p, new Promise((_, r) => setTimeout(() => r(new Error("timeout")), ms))]);
-let initializeApp, getFirestore, collection, getDocs, getDoc, doc, setDoc, updateDoc, deleteDoc, increment, writeBatch, query, where,
+let initializeApp, getFirestore, collection, getDocs, getDoc, doc, setDoc, updateDoc, deleteDoc, increment, writeBatch, query, where, orderBy, limit,
     getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged, sendPasswordResetEmail;
 /* تحميل Firebase مع مصدر بديل لو gstatic بطيء أو محجوب */
 for (const [a, f, au] of [
@@ -563,7 +563,7 @@ for (const [a, f, au] of [
   try {
     const [A, F, AU] = await _wt(Promise.all([import(a), import(f), import(au)]), 8000);
     ({ initializeApp } = A);
-    ({ getFirestore, collection, getDocs, getDoc, doc, setDoc, updateDoc, deleteDoc, increment, writeBatch, query, where } = F);
+    ({ getFirestore, collection, getDocs, getDoc, doc, setDoc, updateDoc, deleteDoc, increment, writeBatch, query, where, orderBy, limit } = F);
     ({ getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged, sendPasswordResetEmail } = AU);
     break;
   } catch (e) { console.warn("Firebase source failed:", a, e); }
@@ -1240,7 +1240,55 @@ window.saveBulk = async () => {
    بتتحسب من مصفوفة orders المحمّلة أصلاً — من غير أي قراءة Firestore إضافية. */
 let _visCache = null;
 window.refreshVisitors = async () => { await loadOrdersNew(true); renderVisitors(true); };
-function paintVisitors(total, counts) {
+
+/* ===== تحليلات (analytics v2): مصادر الزيارات + قمع الشراء + أكتر منتجات/حملات.
+   القراءات بتحصل بس عند فتح التبويب (٧ أيام + ٢٠+٢٠+٢٠) وبتتخزن مع كاش الزوار ١٠ دقايق.
+   لو قواعد التحليلات لسه ما اتفعّلتش في الكونسول، القسم بيظهر فاضي من غير ما يكسر التبويب. */
+const SRC_LABELS = { facebook: "فيسبوك", instagram: "إنستجرام", whatsapp: "واتساب", tiktok: "تيك توك", youtube: "يوتيوب", google: "جوجل", telegram: "تيليجرام", direct: "مباشر", other: "أخرى" };
+function analyticsHtml(an, weekVisits) {
+  if (!an) return `<div class="card text-center text-gray-400 py-6 font-bold text-xs">📈 التحليلات (مصادر الزيارات وأكتر منتجات مشاهدة) لسه بتتجمع — هتظهر هنا أول ما توصل بيانات.</div>`;
+  const srcRows = Object.keys(SRC_LABELS).map(k => [SRC_LABELS[k], an.src[k] || 0]).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]);
+  const srcTotal = srcRows.reduce((a, [, v]) => a + v, 0);
+  const pct = (v, d) => d > 0 ? (v / d * 100).toFixed(v / d * 100 < 1 ? 1 : 0) + "٪" : "—";
+  const prodName = id => { const it = byId(id); return it ? esc(it.name) : esc(id); };
+  const topTable = (title, rows, valLabel) => `<div class="card"><div class="font-black text-sm mb-2">${title}</div>${rows.length ? `<table class="w-full text-xs text-center"><tr class="text-gray-500"><th class="text-right">المنتج</th><th>${valLabel}</th></tr>${rows.map(r => `<tr class="border-t"><td class="text-right font-bold py-1.5">${prodName(r.id)}</td><td class="font-black">${fmt(r.v)}</td></tr>`).join("")}</table>` : `<div class="text-center text-gray-400 font-bold text-xs py-3">لسه مفيش بيانات</div>`}</div>`;
+  const orderSrc = {};
+  orders.forEach(o => { if (o.src && SRC_LABELS[o.src]) orderSrc[o.src] = (orderSrc[o.src] || 0) + 1; });
+  const orderSrcRows = Object.entries(orderSrc).sort((a, b) => b[1] - a[1]);
+  return `
+      <div class="card"><div class="font-black text-sm mb-2">🧭 مصادر الزيارات (آخر ٧ أيام)</div>
+      ${srcRows.length ? `<table class="w-full text-xs text-center"><tr class="text-gray-500"><th class="text-right">المصدر</th><th>زيارات</th><th>النسبة</th></tr>
+      ${srcRows.map(([label, v]) => `<tr class="border-t"><td class="text-right font-bold py-1.5">${label}</td><td class="font-black">${fmt(v)}</td><td>${pct(v, srcTotal)}</td></tr>`).join("")}
+      </table>` : `<div class="text-center text-gray-400 font-bold text-xs py-3">لسه مفيش بيانات مصادر</div>`}
+      ${orderSrcRows.length ? `<div class="text-[11px] text-gray-500 font-bold mt-2">طلبات حسب المصدر (كل الفترة): ${orderSrcRows.map(([k, v]) => `${SRC_LABELS[k]} ${fmt(v)}`).join(" • ")}</div>` : ""}</div>
+      <div class="card"><div class="font-black text-sm mb-2">🛒 قمع الشراء (آخر ٧ أيام)</div>
+      <div class="grid grid-cols-3 gap-2 text-center">
+        <div><div class="text-[11px] text-gray-500 font-bold">زيارات</div><div class="font-black text-xl">${fmt(weekVisits)}</div></div>
+        <div><div class="text-[11px] text-gray-500 font-bold">حطوا في السلة</div><div class="font-black text-xl text-blue-700">${fmt(an.cartSessions)}</div><div class="text-[11px] text-gray-500 font-bold">${pct(an.cartSessions, weekVisits)} من الزيارات</div></div>
+        <div><div class="text-[11px] text-gray-500 font-bold">طلبات مكتملة</div><div class="font-black text-xl text-green-700">${fmt(an.orders)}</div><div class="text-[11px] text-gray-500 font-bold">${pct(an.orders, weekVisits)} تحويل</div></div>
+      </div></div>
+      ${topTable("👀 أكتر منتجات مشاهدة (كل الفترة)", an.topViews, "مشاهدة")}
+      ${topTable("🧺 أكتر منتجات اتحطت في السلة (كل الفترة)", an.topCarts, "إضافة للسلة")}
+      <div class="card"><div class="font-black text-sm mb-2">📣 أكتر حملات (utm_campaign)</div>
+      ${an.topCampaigns.length ? `<table class="w-full text-xs text-center"><tr class="text-gray-500"><th class="text-right">الحملة</th><th>زيارات</th></tr>${an.topCampaigns.map(r => `<tr class="border-t"><td class="text-right font-bold py-1.5" dir="ltr">${esc(r.id)}</td><td class="font-black">${fmt(r.v)}</td></tr>`).join("")}</table>` : `<div class="text-center text-gray-400 font-bold text-xs py-3">لسه مفيش حملات — ضيف ?utm_source=facebook&utm_campaign=اسم_الحملة على لينك المتجر في إعلاناتك</div>`}</div>`;
+}
+async function loadAnalytics(days) {
+  try {
+    const [daySnaps, viewsSnap, cartsSnap, campSnap] = await Promise.all([
+      Promise.all(days.map(d => getDoc(doc(db, "analytics_days", d)))),
+      getDocs(query(collection(db, "product_stats"), orderBy("views", "desc"), limit(20))),
+      getDocs(query(collection(db, "product_stats"), orderBy("carts", "desc"), limit(20))),
+      getDocs(query(collection(db, "analytics_campaigns"), orderBy("count", "desc"), limit(20)))
+    ]);
+    const src = {}; let cartSessions = 0, ordersN = 0;
+    daySnaps.forEach(sn => { if (!sn.exists()) return; const d = sn.data();
+      Object.keys(SRC_LABELS).forEach(k => { src[k] = (src[k] || 0) + (Number(d["src_" + k]) || 0); });
+      cartSessions += Number(d.cart_sessions) || 0; ordersN += Number(d.orders) || 0; });
+    const rows = (snap, field) => snap.docs.map(d => ({ id: d.id, v: Number(d.data()[field]) || 0 })).filter(r => r.v > 0);
+    return { src, cartSessions, orders: ordersN, topViews: rows(viewsSnap, "views"), topCarts: rows(cartsSnap, "carts"), topCampaigns: rows(campSnap, "count") };
+  } catch (e) { console.warn("analytics load", e); return null; }
+}
+function paintVisitors(total, counts, an) {
   const view = $("viewV");
   const dayKey = d => new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Cairo", year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
   const days = Array.from({ length: 7 }, (_, i) => dayKey(new Date(Date.now() - i * 86400000)));
@@ -1268,6 +1316,8 @@ function paintVisitors(total, counts) {
       </div>
       <div class="card text-center"><div class="text-[11px] text-gray-500 font-bold">معدل التحويل التقريبي (طلبات من ٢٤ ديسمبر ÷ إجمالي الزيارات)</div><div class="font-black text-2xl text-purple-700">${conv === null ? "—" : conv.toFixed(conv < 1 ? 2 : 1) + "٪"}</div>
       <div class="text-[11px] text-gray-500 font-bold mt-1">تقريبي لأن عدّ الزوار بدأ ٢٤ ديسمبر ٢٠٢٦، فالطلبات محسوبة من نفس التاريخ، وكل زيارة = جلسة تصفح واحدة مش شخص واحد. أرقام الطلبات من البيانات المحمّلة على الجهاز.</div></div>
+
+      ${analyticsHtml(an, week)}
       <div class="flex items-center gap-2"><button onclick="refreshVisitors()" class="tb">🔄 تحديث الأرقام</button><span class="text-[11px] text-gray-500 font-bold">الأرقام بتتخزن ١٠ دقايق لتوفير قراءات Firestore — الزرار بيجيب أحدث أرقام فورًا.</span></div>
       <p class="text-[11px] text-gray-500 font-bold">كل جلسة تصفح للمتجر بتتحسب زيارة واحدة. الرقم ده للأدمن بس ومش بيظهر للجمهور في المتجر.</p>`;
 }
@@ -1275,7 +1325,7 @@ async function renderVisitors(force) {
   const view = $("viewV");
   if (!canSeeVisitors()) { view.innerHTML = `<div class="card text-center text-gray-400 py-8 font-bold">التبويب ده متاح لحسابات أدمن محددة بس</div>`; return; }
   if (!_ordersLoaded) await loadOrdersNew(); /* نفس التحميل الكسول بتاع تبويب الطلبات، مش قراءة منفصلة للإحصائيات */
-  if (!force && _visCache && Date.now() - _visCache.t < 10 * 60000) { paintVisitors(_visCache.total, _visCache.counts); return; }
+  if (!force && _visCache && Date.now() - _visCache.t < 10 * 60000) { paintVisitors(_visCache.total, _visCache.counts, _visCache.an); return; }
   view.innerHTML = `<div class="card text-center text-gray-400 py-8 font-bold">جاري قراءة عدد الزوار…</div>`;
   const dayKey = d => new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Cairo", year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
   const days = Array.from({ length: 7 }, (_, i) => dayKey(new Date(Date.now() - i * 86400000)));
@@ -1283,8 +1333,9 @@ async function renderVisitors(force) {
     const [totalSnap, ...daySnaps] = await Promise.all([getDoc(doc(db, "stats", "visitors")), ...days.map(d => getDoc(doc(db, "visitor_days", d)))]);
     const total = totalSnap.exists() && Number.isSafeInteger(totalSnap.data().total) ? totalSnap.data().total : 0;
     const counts = daySnaps.map(sn => sn.exists() && Number.isSafeInteger(sn.data().count) ? sn.data().count : 0);
-    _visCache = { t: Date.now(), total, counts };
-    paintVisitors(total, counts);
+    const an = await loadAnalytics(days);
+    _visCache = { t: Date.now(), total, counts, an };
+    paintVisitors(total, counts, an);
   } catch (e) {
     console.warn(e);
     view.innerHTML = `<div class="card text-center text-gray-400 py-8 font-bold">${e?.code === "resource-exhausted" ? "عدد الزوار غير متاح مؤقتًا (حصة Firestore اليومية خلصت)، جرّب تاني بعدين" : "تعذّر قراءة عدد الزوار — اتأكد إن قواعد Firestore فيها قاعدة stats/visitors و visitor_days"}</div>`;
