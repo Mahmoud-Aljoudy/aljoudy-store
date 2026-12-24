@@ -59,7 +59,7 @@ window.addEventListener("error",e=>{try{const m="⚠️ خطأ في الصفحة
 
   const SECTIONS = [
     {
-      name: "المفروشات", icon: "🛏️", prefix: "F", grad: ["#6d28d9", "#ec4899"],
+      name: "المفروشات", icon: "🛏️", prefix: "F", grad: ["#3b0764", "#5b3a8e"],
       tagline: "ملايات • ألحفة • بطاطين • فوط • ستائر • جهاز عرائس",
       colors: ["أبيض", "بيج", "رمادي", "كحلي", "وردي", "تركوازي"],
       groups: [
@@ -100,7 +100,7 @@ window.addEventListener("error",e=>{try{const m="⚠️ خطأ في الصفحة
       ],
     },
     {
-      name: "الملابس", icon: "👕", prefix: "C", grad: ["#0284c7", "#7dd3fc"],
+      name: "الملابس", icon: "👕", prefix: "C", grad: ["#45206e", "#6b4a94"],
       tagline: "رجالي • حريمي • أطفال • مواليد • مدرسي",
       colors: ["أسود", "أبيض", "كحلي", "رمادي", "بيج"],
       groups: [
@@ -148,7 +148,7 @@ window.addEventListener("error",e=>{try{const m="⚠️ خطأ في الصفحة
       ],
     },
     {
-      name: "الإكسسوارات", icon: "💍", prefix: "A", grad: ["#be185d", "#f9a8d4"],
+      name: "الإكسسوارات", icon: "💍", prefix: "A", grad: ["#4a1e52", "#8a4a6e"],
       tagline: "نظارات • خواتم • سلاسل • ساعات • شنط • موبايل",
       colors: ["ذهبي", "فضي", "روز جولد", "أسود"],
       groups: [
@@ -199,7 +199,7 @@ window.addEventListener("error",e=>{try{const m="⚠️ خطأ في الصفحة
       ],
     },
     {
-      name: "المكتبة", icon: "📚", prefix: "L", grad: ["#7c3aed", "#c4b5fd"],
+      name: "المكتبة", icon: "📚", prefix: "L", grad: ["#3e2a63", "#71609c"],
       tagline: "كتب • أقلام • كراريس • كشاكيل • أدوات مدرسية",
       colors: [],
       groups: [
@@ -452,11 +452,27 @@ window.addEventListener("error",e=>{try{const m="⚠️ خطأ في الصفحة
       color: #1a1a1a;
     }
     .gold-gradient {
-      background: linear-gradient(135deg, #c084fc 0%, #f9a8d4 50%, #7dd3fc 100%);
+      background: linear-gradient(135deg, #a98ac9 0%, #dfaec6 55%, #d9c7ec 100%);
     }
     .royal-dark {
       background-color: #3b0764;
     }
+    /* لوحة أهدى وأفخم: بينك وردي مطفي بدل النيون، مع الحفاظ على الهوية البنفسجية */
+    .bg-pink-500{background-color:#c0527f!important}
+    .hover\:bg-pink-500:hover{background-color:#c0527f!important}
+    .hover\:bg-pink-600:hover{background-color:#a8446e!important}
+    .text-pink-300{color:#e8b4cd!important}
+    .text-pink-400{color:#d98cae!important}
+    .text-pink-600{color:#a8446e!important}
+    .text-pink-700{color:#96406a!important}
+    .hover\:text-pink-700:hover{color:#96406a!important}
+    .group\/title:hover .group-hover\/title\:text-pink-700{color:#96406a!important}
+    .border-pink-300{border-color:#dfaec6!important}
+    .border-pink-400{border-color:#d98cae!important}
+    .border-pink-500{border-color:#c0527f!important}
+    .focus\:border-pink-500:focus{border-color:#c0527f!important}
+    .focus\:border-pink-600:focus{border-color:#a8446e!important}
+    .peer:checked ~ .peer-checked\:border-pink-500{border-color:#c0527f!important}
     /* سياسة الاستبدال والاسترجاع: قابلة للطي، مخفية افتراضيًا وتظهر بالضغط على العنوان */
     #returnPolicyToggle{display:flex;align-items:center;gap:8px;width:100%;text-align:right;background:none;border:none;padding:0;cursor:pointer}
     #returnPolicyToggle .rp-icon{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:999px;border:1.5px solid rgba(255,255,255,.45);color:#fff;font-size:16px;font-weight:900;line-height:1;transition:transform .3s ease;flex:none}
@@ -468,7 +484,7 @@ window.addEventListener("error",e=>{try{const m="⚠️ خطأ في الصفحة
     #searchInput::placeholder,#mobileSearchInput::placeholder{color:#475569;opacity:1}
     /* New Year 2027 touch: ribbon + Santa with gifts + opt-in music. Auto-hides on 8 Jan 2027 00:00 Kuwait time */
     .ny-off #nyBanner{display:none!important}
-    #nyBanner{position:relative;overflow:hidden;color:#fff;text-align:center;padding:8px 14px 8px 122px;min-height:66px;display:flex;flex-direction:column;justify-content:center;font-weight:800;font-size:13px;line-height:1.45;background:linear-gradient(90deg,#6d28d9 0%,#ec4899 55%,#38bdf8 100%)}
+    #nyBanner{position:relative;overflow:hidden;color:#fff;text-align:center;padding:8px 14px 8px 122px;min-height:66px;display:flex;flex-direction:column;justify-content:center;font-weight:800;font-size:13px;line-height:1.45;background:linear-gradient(90deg,#32075a 0%,#5b3a8e 55%,#8a4a6e 100%)}
     #nyBanner .hny{font-size:19px;font-weight:900;letter-spacing:.3px;text-shadow:0 1px 6px rgba(59,7,100,.45)}
     #nyBanner small{display:block;font-weight:600;font-size:11px;opacity:.95}
     #nyBanner .st{position:absolute;top:50%;width:14px;height:14px;margin-top:-7px;animation:nyTw 2.4s ease-in-out infinite;pointer-events:none;right:10px}
@@ -481,7 +497,7 @@ window.addEventListener("error",e=>{try{const m="⚠️ خطأ في الصفحة
     #nyMusic:focus-visible{outline:2px solid #fff;outline-offset:2px}
     #nyMusic .off{display:block}#nyMusic .on{display:none}
     #nyMusic[aria-pressed="true"] .off{display:none}#nyMusic[aria-pressed="true"] .on{display:block}
-    #nyMusic[aria-pressed="true"]{background:#fff;color:#be185d}
+    #nyMusic[aria-pressed="true"]{background:#fff;color:#9d3a63}
     @keyframes nyTw{0%,100%{opacity:.35;transform:scale(.8) rotate(0)}50%{opacity:1;transform:scale(1.15) rotate(20deg)}}
     @keyframes nySway{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(3deg)}}
     @keyframes nyFall{0%{transform:translateY(0);opacity:0}15%{opacity:.85}100%{transform:translateY(80px);opacity:0}}
@@ -494,10 +510,10 @@ window.addEventListener("error",e=>{try{const m="⚠️ خطأ في الصفحة
       -ms-overflow-style: none;
       scrollbar-width: none;
     }
-    .chip{flex-shrink:0;font-size:12px;font-weight:800;padding:6px 14px;border-radius:999px;background:#fff;border:1px solid #e5e7eb;color:#6d28d9;transition:.15s;white-space:nowrap}
-    .chip:hover{border-color:#ec4899}
+    .chip{flex-shrink:0;font-size:12px;font-weight:800;padding:6px 14px;border-radius:999px;background:#fff;border:1px solid #e5e7eb;color:#5b3a8e;transition:.15s;white-space:nowrap}
+    .chip:hover{border-color:#c0527f}
     .chip.on{background:#3b0764;color:#fff;border-color:#3b0764}
-    .chip.sub.on{background:#ec4899;color:#3b0764;border-color:#ec4899}
+    .chip.sub.on{background:#c0527f;color:#fff;border-color:#c0527f}
     /* زر واتساب العائم: شمال الشاشة (بعيد عن التوست يمين)، وتحت درج السلة z-50 فيتغطى لما يفتح */
     #waFloat{position:fixed;left:16px;bottom:calc(18px + env(safe-area-inset-bottom,0px));z-index:45;width:56px;height:56px;border-radius:50%;background:#25d366;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 20px rgba(0,0,0,.28);transition:bottom .25s ease,transform .15s ease}
     #waFloat:hover{transform:scale(1.06)}
@@ -505,7 +521,7 @@ window.addEventListener("error",e=>{try{const m="⚠️ خطأ في الصفحة
     #waFloat.wa-raised{bottom:calc(96px + env(safe-area-inset-bottom,0px))}
   </style>
   <link rel="manifest" href="/manifest.webmanifest" />
-  <meta name="theme-color" content="#ec4899" />
+  <meta name="theme-color" content="#3b0764" />
   <link rel="icon" type="image/png" href="/icon-192.png" />
   <link rel="apple-touch-icon" href="/icon-192.png" />
   <script>if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("/sw.js").catch(function(e){console.warn("SW",e)})})}</script>
@@ -536,7 +552,7 @@ window.addEventListener("error",e=>{try{const m="⚠️ خطأ في الصفحة
           <div class="relative w-full">
             <input id="searchInput" type="text" placeholder="ابحث باسم المنتج أو الكود: قميص، لحاف، نظارة، كشكول..." 
               oninput="filterProducts()"
-              class="w-full bg-sky-100 border border-gray-200 rounded-full py-2.5 pr-11 pl-4 text-sm focus:outline-none focus:bg-white focus:border-pink-500 transition" />
+              class="w-full bg-purple-50 border border-gray-200 rounded-full py-2.5 pr-11 pl-4 text-sm focus:outline-none focus:bg-white focus:border-pink-500 transition" />
             <svg class="w-5 h-5 text-gray-400 absolute right-3.5 top-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
             </svg>
@@ -550,7 +566,7 @@ window.addEventListener("error",e=>{try{const m="⚠️ خطأ في الصفحة
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"/>
             </svg>
             <span class="hidden sm:inline">السلة</span>
-            <span id="cartCount" class="bg-pink-500 text-gray-900 text-xs font-black w-5 h-5 rounded-full flex items-center justify-center">0</span>
+            <span id="cartCount" class="bg-pink-500 text-white text-xs font-black w-5 h-5 rounded-full flex items-center justify-center">0</span>
           </button>
         </div>
       </div>
@@ -558,7 +574,7 @@ window.addEventListener("error",e=>{try{const m="⚠️ خطأ في الصفحة
       <div class="pb-3 md:hidden">
         <input id="mobileSearchInput" type="text" placeholder="ابحث في منتجات الچودي..." 
           oninput="syncSearch(this.value)"
-          class="w-full bg-sky-100 border border-gray-200 rounded-full py-2 px-4 text-sm focus:outline-none focus:bg-white focus:border-pink-500" />
+          class="w-full bg-purple-50 border border-gray-200 rounded-full py-2 px-4 text-sm focus:outline-none focus:bg-white focus:border-pink-500" />
       </div>
     </div>
 
@@ -576,14 +592,14 @@ window.addEventListener("error",e=>{try{const m="⚠️ خطأ في الصفحة
       <circle cx="36" cy="28" r="14" fill="#fde0c8"/>
       <path d="M22 28c0 15 6 22 14 22s14-7 14-22c-3 6-8 8-14 8s-11-2-14-8z" fill="#fff"/>
       <circle cx="31" cy="26" r="1.8" fill="#3b0764"/><circle cx="41" cy="26" r="1.8" fill="#3b0764"/>
-      <circle cx="36" cy="31" r="2.6" fill="#f9a8d4"/>
+      <circle cx="36" cy="31" r="2.6" fill="#e3b7cb"/>
       <path d="M31 36c2.5 2.4 7.5 2.4 10 0" stroke="#3b0764" stroke-width="1.6" fill="none" stroke-linecap="round"/>
       <path d="M22 22c0-12 6-19 15-19 5 0 8 3 8 8 0 4 1 7 3 10-7-3-18-3-26 1z" fill="#e11d48"/>
       <rect x="21" y="19" width="30" height="7" rx="3.5" fill="#fff"/><circle cx="46" cy="5" r="4.5" fill="#fff"/>
-      <rect x="4" y="46" width="22" height="20" rx="2" fill="#f9a8d4"/><rect x="13" y="46" width="4" height="20" fill="#7c3aed"/><rect x="4" y="54" width="22" height="4" fill="#7c3aed"/>
-      <path d="M15 46c-4-6-9-5-8-1s6 2 8 1zM15 46c4-6 9-5 8-1s-6 2-8 1z" fill="#7c3aed"/>
-      <rect x="44" y="52" width="22" height="16" rx="2" fill="#7dd3fc"/><rect x="53" y="52" width="4" height="16" fill="#ec4899"/><rect x="44" y="58" width="22" height="4" fill="#ec4899"/>
-      <path d="M55 52c-3-6-8-5-7-1s5 2 7 1zM55 52c3-6 8-5 7-1s-5 2-7 1z" fill="#ec4899"/>
+      <rect x="4" y="46" width="22" height="20" rx="2" fill="#e3b7cb"/><rect x="13" y="46" width="4" height="20" fill="#6d4a9e"/><rect x="4" y="54" width="22" height="4" fill="#6d4a9e"/>
+      <path d="M15 46c-4-6-9-5-8-1s6 2 8 1zM15 46c4-6 9-5 8-1s-6 2-8 1z" fill="#6d4a9e"/>
+      <rect x="44" y="52" width="22" height="16" rx="2" fill="#cbbce8"/><rect x="53" y="52" width="4" height="16" fill="#c0527f"/><rect x="44" y="58" width="22" height="4" fill="#c0527f"/>
+      <path d="M55 52c-3-6-8-5-7-1s5 2 7 1zM55 52c3-6 8-5 7-1s-5 2-7 1z" fill="#c0527f"/>
     </svg><button id="nyMusic" type="button" aria-pressed="false" aria-label="تشغيل موسيقى رأس السنة" title="موسيقى رأس السنة"><svg class="off" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9 3v11.2A3.5 3.5 0 1 0 11 17V8l8-2v6.2A3.5 3.5 0 1 0 21 15V2z"/></svg><svg class="on" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="5" y="5" width="5" height="14" rx="1"/><rect x="14" y="5" width="5" height="14" rx="1"/></svg></button></div>
     <span class="hny" dir="ltr" lang="en">Happy New Year 2027</span>
     <span>كل سنة وإنتو طيبين</span>
@@ -604,7 +620,7 @@ window.addEventListener("error",e=>{try{const m="⚠️ خطأ في الصفحة
             مفروشات فاخرة • ملابس رجالي وحريمي وأطفال • إكسسوارات ونظارات وساعات • كتب وأدوات مكتبية — بأسعار تنافسية وتوصيل لحد باب البيت.
           </p>
           <div class="flex flex-wrap items-center gap-4 pt-1">
-            <div id="heroPriceBadge" class="bg-pink-500 text-gray-950 font-black px-5 py-2.5 rounded-xl text-base sm:text-lg shadow">
+            <div id="heroPriceBadge" class="bg-pink-500 text-white font-black px-5 py-2.5 rounded-xl text-base sm:text-lg shadow">
               أدوات مكتبية تبدأ من 8 ج.م
             </div>
             <a href="#productsSection" class="bg-white/10 hover:bg-white/20 text-white font-bold px-5 py-2.5 rounded-xl text-sm transition">
@@ -634,7 +650,7 @@ window.addEventListener("error",e=>{try{const m="⚠️ خطأ في الصفحة
       <div id="groupChips" class="flex gap-2 overflow-x-auto no-scrollbar pb-1"></div>
       <div id="subChips" class="flex gap-2 overflow-x-auto no-scrollbar pb-1"></div>
       <div class="flex items-center justify-between gap-3">
-        <span id="productCounter" class="text-xs font-bold bg-sky-200 text-gray-700 px-3 py-1 rounded-full"></span>
+        <span id="productCounter" class="text-xs font-bold bg-purple-100 text-gray-700 px-3 py-1 rounded-full"></span>
         <select id="sortSel" onchange="renderProducts()" class="text-xs font-bold border border-gray-300 rounded-xl px-3 py-1.5 bg-white">
           <option value="def">الترتيب: المميز</option>
           <option value="asc">السعر: من الأقل</option>
@@ -914,7 +930,7 @@ window.addEventListener("error",e=>{try{const m="⚠️ خطأ في الصفحة
         <button onclick="closeProductDetail()" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-base shrink-0">✕</button>
       </div>
       <div class="overflow-y-auto p-4 sm:p-5 space-y-4">
-        <div class="aspect-square max-h-72 w-full rounded-xl overflow-hidden bg-sky-100 border">
+        <div class="aspect-square max-h-72 w-full rounded-xl overflow-hidden bg-purple-50 border">
           <img id="detailProdImage" src="" alt="" class="w-full h-full object-cover" />
         </div>
         <div id="detailProdThumbs" class="flex gap-2 overflow-x-auto hidden"></div>
@@ -1438,11 +1454,11 @@ window.applyLive = function(raw) { try { const E = window.__liveEdits, D = windo
       const sel = (arr, map, lbl) => `<div class="min-w-0"><label class="text-[10px] text-gray-500 block mb-0.5">${lbl}</label><select onchange="${map}['${p.id}']=this.value" class="w-full text-[11px] border border-gray-200 rounded-lg px-1.5 py-1 bg-violet-50 font-semibold text-gray-700">${arr.map(c => { const na = optQty(p, map === 'selectedColors' ? 'c' : 's', c) <= 0; return `<option value="${esc(c)}" ${na ? 'disabled' : ''} ${(map === 'selectedColors' ? selectedColors : selectedSizes)[p.id] === c ? 'selected' : ''}>${esc(c)}${na ? ' (غير متاح)' : ''}</option>`; }).join('')}</select></div>`;
       return `
         <div data-pid="${p.id}" class="bg-white rounded-2xl border border-gray-200 overflow-hidden shadow-xs hover:shadow-lg transition flex flex-col ${extra}">
-          <div class="relative aspect-square bg-sky-100 overflow-hidden group cursor-pointer" onclick="openProductDetail('${p.id}')">
+          <div class="relative aspect-square bg-purple-50 overflow-hidden group cursor-pointer" onclick="openProductDetail('${p.id}')">
             <img src="${esc(prodImg(p))}" onerror="imgFallback(this,'${p.id}')" alt="${esc(p.name)}" loading="lazy" class="w-full h-full object-cover group-hover:scale-105 transition duration-300" />
             ${p.badge ? `<span class="absolute top-2 right-2 bg-purple-900/90 text-pink-300 text-[10px] sm:text-xs font-bold px-2 py-0.5 rounded-full">${esc(p.badge)}</span>` : ''}
             ${(() => { const o = activeOffers().find(o => o.type === 'bogo' && offerHasProduct(o, p.id)); return o ? `<span class="absolute bottom-2 right-2 bg-green-600 text-white text-[10px] sm:text-xs font-black px-2 py-0.5 rounded-full shadow">🎁 اشترِ ${parseInt(o.buyQty) || 1} + ${parseInt(o.getQty) || 1} مجانًا</span>` : ''; })()}
-            ${off ? `<span class="absolute top-2 left-2 bg-red-600 text-white text-[10px] sm:text-xs font-black px-2 py-0.5 rounded-full">-${off}%</span>` : ''}
+            ${off ? `<span class="absolute top-2 left-2 bg-rose-800 text-white text-[10px] sm:text-xs font-black px-2 py-0.5 rounded-full">-${off}%</span>` : ''}
             <button type="button" onclick="event.stopPropagation();shareProduct('${p.id}')" title="شارك المنتج" class="absolute bottom-2 left-2 bg-white/90 hover:bg-pink-500 hover:text-white text-gray-700 rounded-full w-8 h-8 flex items-center justify-center shadow transition text-sm">📤</button>
           </div>
           <div class="p-2.5 sm:p-3.5 flex-1 flex flex-col justify-between gap-2">
@@ -1466,11 +1482,11 @@ window.applyLive = function(raw) { try { const E = window.__liveEdits, D = windo
 
     function renderNav() {
       const nav = document.getElementById('sectionNav');
-      const b = (i, label, on) => `<a href="${secPath(i)}" onclick="goSection(${i});return false;" class="shrink-0 px-3.5 py-1.5 rounded-full transition ${on ? 'bg-purple-900 text-white' : 'text-gray-700 hover:bg-sky-100'}">${label}</a>`;
+      const b = (i, label, on) => `<a href="${secPath(i)}" onclick="goSection(${i});return false;" class="shrink-0 px-3.5 py-1.5 rounded-full transition ${on ? 'bg-purple-900 text-white' : 'text-gray-700 hover:bg-purple-50'}">${label}</a>`;
       nav.innerHTML = b(-1, '🏠 الرئيسية', curSec === -1) + b(-2, '🔥 العروض', curSec === -2) + SECTIONS.map((s, i) => b(i, `${s.icon} ${s.name}`, curSec === i)).join('');
     }
 
-    const bulkBannerHTML = () => !(BULK_PCT > 0) ? '' : `<div role="button" tabindex="0" onclick="openBulkOffer()" onkeydown="if(event.key==='Enter')openBulkOffer()" class="block cursor-pointer mb-6 rounded-2xl p-4 sm:p-5 text-white shadow-lg border-2 border-pink-300" style="background:linear-gradient(135deg,#be185d,#ec4899)">
+    const bulkBannerHTML = () => !(BULK_PCT > 0) ? '' : `<div role="button" tabindex="0" onclick="openBulkOffer()" onkeydown="if(event.key==='Enter')openBulkOffer()" class="block cursor-pointer mb-6 rounded-2xl p-4 sm:p-5 text-white shadow-lg border border-purple-300/40" style="background:linear-gradient(135deg,#3b0764,#7a3a63)">
         <div class="flex items-center gap-3 sm:gap-4"><div class="text-4xl sm:text-5xl">🎁</div>
         <div class="flex-1"><div class="font-black text-lg sm:text-2xl">خصم إضافي حتى ${BULK_PCT}% على أي فاتورة ${BULK_MIN.toLocaleString()} ج.م أو أكتر</div></div></div></div>`;
     window.openBulkOffer = function() {
@@ -1481,7 +1497,7 @@ window.applyLive = function(raw) { try { const E = window.__liveEdits, D = windo
         m.setAttribute('onclick', 'if(event.target===this)closeBulkOffer()');
         const ex = n => (Math.round(n * BULK_PCT / 100)).toLocaleString();
         m.innerHTML = `<div class="bg-white rounded-3xl max-w-md w-full max-h-[90vh] overflow-y-auto shadow-2xl text-right" dir="rtl">
-          <div class="p-5 text-white rounded-t-3xl relative" style="background:linear-gradient(135deg,#be185d,#ec4899)">
+          <div class="p-5 text-white rounded-t-3xl relative" style="background:linear-gradient(135deg,#3b0764,#7a3a63)">
             <button onclick="closeBulkOffer()" aria-label="إغلاق" class="absolute top-3 left-3 w-8 h-8 rounded-full bg-white/25 hover:bg-white/40 font-black">✕</button>
             <div class="text-4xl mb-1">🎁</div>
             <h3 class="text-xl font-black leading-snug">خصم إضافي حتى ${BULK_PCT}% على فاتورتك</h3>
@@ -1498,7 +1514,7 @@ window.applyLive = function(raw) { try { const E = window.__liveEdits, D = windo
             <p class="text-xs text-gray-500">الخصم على إجمالي المنتجات بعد خصومات الأصناف، ومصاريف الشحن بتتضاف بعده.</p>
             <div class="flex gap-2 pt-1">
               <button onclick="closeBulkOffer();goSection(-2)" class="flex-1 bg-purple-900 hover:bg-pink-600 text-white font-bold py-2.5 rounded-xl text-sm transition">🔥 شوف كل العروض</button>
-              <button onclick="closeBulkOffer()" class="px-4 bg-sky-100 hover:bg-sky-200 font-bold rounded-xl text-sm">تمام</button>
+              <button onclick="closeBulkOffer()" class="px-4 bg-purple-50 hover:bg-purple-100 font-bold rounded-xl text-sm">تمام</button>
             </div>
           </div></div>`;
         document.body.appendChild(m);
@@ -1549,10 +1565,10 @@ window.applyLive = function(raw) { try { const E = window.__liveEdits, D = windo
         head.style.background = `linear-gradient(135deg,${S.grad[0]},${S.grad[1]})`;
         head.innerHTML = `<div class="flex items-center gap-3"><div class="text-4xl">${SB ? (G.subs[curSub][1]) : G ? G.icon : S.icon}</div><div><h3 class="text-lg sm:text-2xl font-black">${esc(SB || (G ? G.name : S.name))}</h3><p class="text-xs opacity-90">${G ? `${S.name} › ${G.name}` : S.tagline}</p></div></div>`;
       } else if (curSec === -2 && !q) {
-        head.style.background = 'linear-gradient(135deg,#9d174d,#a855f7)';
+        head.style.background = 'linear-gradient(135deg,#6e3355,#7a5aa8)';
         head.innerHTML = `<h3 class="text-lg sm:text-2xl font-black">🔥 العروض</h3><p class="text-xs opacity-90">كل المنتجات اللي عليها خصم • وخصم إضافي حتى ${BULK_PCT}% على أي فاتورة ${BULK_MIN.toLocaleString()} ج.م أو أكتر</p>`;
       } else {
-        head.style.background = 'linear-gradient(135deg,#3b0764,#6d28d9)';
+        head.style.background = 'linear-gradient(135deg,#32075a,#5b3a8e)';
         head.innerHTML = `<h3 class="text-lg font-black">🔍 نتائج البحث</h3><p class="text-xs opacity-80">في كل الأقسام</p>`;
       }
 
@@ -1682,7 +1698,7 @@ window.applyLive = function(raw) { try { const E = window.__liveEdits, D = windo
 
       container.innerHTML = cart.map((item, idx) => `
         <div class="flex items-center gap-3 bg-violet-50 p-2.5 rounded-xl border border-gray-200">
-          <img src="${esc(prodImg(item))}" onerror="this.onerror=null;this.src='${esc(artFor(item))}'" class="w-16 h-16 rounded-lg object-cover shrink-0 bg-sky-200" />
+          <img src="${esc(prodImg(item))}" onerror="this.onerror=null;this.src='${esc(artFor(item))}'" class="w-16 h-16 rounded-lg object-cover shrink-0 bg-purple-100" />
           <div class="flex-1 min-w-0">
             <h5 class="text-xs font-bold text-gray-900 truncate">${esc(item.name)}</h5>
             <p class="text-[11px] text-pink-700 font-semibold">${[item.code ? `كود: ${esc(item.code)}` : '', item.color ? `اللون: ${esc(item.color)}` : '', item.size ? `المقاس: ${esc(item.size)}` : ''].filter(Boolean).join(' • ')}</p>
@@ -2115,7 +2131,7 @@ window.applyLive = function(raw) { try { const E = window.__liveEdits, D = windo
         errEl.classList.toggle('hidden', !(isOverInvoice || isUnderMin));
       }
       const rulesEl = document.getElementById('vfRules');
-      if (rulesEl) rulesEl.innerHTML = `📌 مصاريف الشحن ( <b style="color:#db2777;font-size:1.05em">${getCurrentShipping().toLocaleString()} ج.م</b> ) غير مستردة`;
+      if (rulesEl) rulesEl.innerHTML = `📌 مصاريف الشحن ( <b style="color:#b04a76;font-size:1.05em">${getCurrentShipping().toLocaleString()} ج.م</b> ) غير مستردة`;
 
       const paid = (rawStr === "" || isNaN(raw) || raw <= 0) ? total : Math.min(total, Math.round(raw));
       const rem = Math.max(0, total - paid);
@@ -2767,7 +2783,7 @@ window.applyLive = function(raw) { try { const E = window.__liveEdits, D = windo
     let govPreset = false, curUser = null, profile = null, myOrders = [], usePoints = false, regInfo = null, accMode = 'login';
     const $a = id => document.getElementById(id);
     const eh = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-    const STC = { "جديد": "bg-blue-100 text-blue-800", "قيد التجهيز": "bg-pink-100 text-purple-800", "تم الشحن": "bg-purple-100 text-purple-800", "تم التسليم": "bg-green-100 text-green-800", "ملغي": "bg-red-100 text-red-700" };
+    const STC = { "جديد": "bg-purple-100 text-purple-800", "قيد التجهيز": "bg-pink-100 text-purple-800", "تم الشحن": "bg-purple-100 text-purple-800", "تم التسليم": "bg-green-100 text-green-800", "ملغي": "bg-red-100 text-red-700" };
     const reserved = () => myOrders.filter(o => !['تم التسليم', 'ملغي'].includes(o.status)).reduce((s, o) => s + (Number(o.pointsUsed) || 0), 0);
     const availPts = () => Math.max(0, (Number(profile && profile.points) || 0) - reserved());
 
@@ -2842,7 +2858,7 @@ window.applyLive = function(raw) { try { const E = window.__liveEdits, D = windo
       if (profile) { const pe = String(profile.email || ''); $a('pfName').value = profile.name || ''; $a('pfPhone').value = profile.phone || ''; $a('pfEmail').value = pe.endsWith('@phone.aljoudy.app') ? '' : pe; $a('pfAddr').value = profile.address || ''; $a('pfHint').classList.toggle('hidden', profileComplete()); }
       applyCheckoutMode();
       $a('accOrders').innerHTML = myOrders.length ? myOrders.map(o => `<div class="border rounded-xl p-2.5 text-xs space-y-1">
-        <div class="flex justify-between items-center"><b>#${eh(o.id.slice(-6).toUpperCase())}</b><span class="px-2 py-0.5 rounded-full font-bold text-[11px] ${STC[o.status] || 'bg-sky-100'}">${eh(o.status)}</span></div>
+        <div class="flex justify-between items-center"><b>#${eh(o.id.slice(-6).toUpperCase())}</b><span class="px-2 py-0.5 rounded-full font-bold text-[11px] ${STC[o.status] || 'bg-purple-50'}">${eh(o.status)}</span></div>
         <div class="text-gray-500">${new Date(o.createdAt).toLocaleDateString('ar-EG')} • ${Number(o.total).toLocaleString()} ج.م</div>
         <div class="text-gray-700">${(o.items || []).map(i => eh(i.name) + ([i.color, i.size].filter(Boolean).length ? ' (' + eh([i.color, i.size].filter(Boolean).join(' / ')) + ')' : '') + ' ×' + i.qty).join(' ، ')}</div>
         ${o.pointsGranted ? `<div class="text-green-700 font-bold">⭐ كسبت ${Number(o.pointsEarned).toLocaleString()} نقطة</div>` : ''}</div>`).join('') : '<div class="text-center text-gray-400 text-xs py-4">لا توجد طلبات بعد</div>';
@@ -2859,8 +2875,8 @@ window.applyLive = function(raw) { try { const E = window.__liveEdits, D = windo
       accRegBy = m;
       const reg = accMode === 'register';
       $a('accRegBy').classList.toggle('hidden', !(reg && au.phone && au.email));
-      $a('accByPhone').className = 'flex-1 py-1.5 rounded-lg text-xs font-black ' + (m === 'phone' ? 'bg-purple-900 text-white' : 'bg-sky-100');
-      $a('accByEmail').className = 'flex-1 py-1.5 rounded-lg text-xs font-black ' + (m === 'email' ? 'bg-purple-900 text-white' : 'bg-sky-100');
+      $a('accByPhone').className = 'flex-1 py-1.5 rounded-lg text-xs font-black ' + (m === 'phone' ? 'bg-purple-900 text-white' : 'bg-purple-50');
+      $a('accByEmail').className = 'flex-1 py-1.5 rounded-lg text-xs font-black ' + (m === 'email' ? 'bg-purple-900 text-white' : 'bg-purple-50');
       $a('accMail').classList.toggle('hidden', reg && m === 'phone');
       $a('accMail').placeholder = reg ? 'البريد الإلكتروني' : (au.phone && au.email ? 'رقم الموبايل أو البريد الإلكتروني' : au.phone ? 'رقم الموبايل' : 'البريد الإلكتروني');
     };
@@ -2975,7 +2991,7 @@ window.applyLive = function(raw) { try { const E = window.__liveEdits, D = windo
             <div id="accRule" class="text-[11px] mt-1 opacity-80"></div>
           </div>
           <div class="space-y-2">
-            <button type="button" onclick="document.getElementById('pfBox').classList.toggle('hidden')" class="w-full flex items-center justify-between bg-sky-100 hover:bg-sky-200 rounded-xl px-3 py-2.5 text-sm font-black">⚙️ إعداداتي <span class="text-gray-500 text-xs font-bold">تعديل بياناتي ›</span></button>
+            <button type="button" onclick="document.getElementById('pfBox').classList.toggle('hidden')" class="w-full flex items-center justify-between bg-purple-50 hover:bg-purple-100 rounded-xl px-3 py-2.5 text-sm font-black">⚙️ إعداداتي <span class="text-gray-500 text-xs font-bold">تعديل بياناتي ›</span></button>
             <div id="pfBox" class="hidden space-y-2">
               <p id="pfHint" class="hidden text-[11px] text-purple-900 bg-pink-50 border border-pink-200 rounded-lg p-2">بياناتك هتتسجل تلقائياً مع أول طلب، ومش هتحتاج تكتبها تاني.</p>
               <input id="pfName" placeholder="الاسم" class="w-full border border-gray-300 rounded-xl px-3 py-2 text-sm" />
@@ -3005,7 +3021,7 @@ document.addEventListener('DOMContentLoaded',function(){var wa=document.getEleme
 <div id="apkBar" style="display:none;position:fixed;left:10px;right:10px;bottom:10px;z-index:9999;background:#3b0764;color:#fff;border-radius:16px;padding:10px 12px;box-shadow:0 6px 24px rgba(0,0,0,.35);font-family:Cairo,system-ui,sans-serif;direction:rtl;align-items:center;gap:10px">
   <img src="/icon-192.png" alt="" style="width:40px;height:40px;border-radius:10px;flex-shrink:0">
   <div style="flex:1;min-width:0;line-height:1.35"><div style="font-weight:800;font-size:14px">تطبيق الچودي</div><div style="font-size:11px;color:#d1d5db">ثبّت التطبيق لتجربة أسرع وأسهل</div></div>
-  <a href="https://github.com/Mahmoud-Aljoudy/aljoudy-app/releases/latest/download/aljoudy.apk" style="background:#ec4899;color:#3b0764;font-weight:900;font-size:13px;padding:8px 14px;border-radius:999px;text-decoration:none;white-space:nowrap">تثبيت التطبيق</a>
+  <a href="https://github.com/Mahmoud-Aljoudy/aljoudy-app/releases/latest/download/aljoudy.apk" style="background:#c0527f;color:#3b0764;font-weight:900;font-size:13px;padding:8px 14px;border-radius:999px;text-decoration:none;white-space:nowrap">تثبيت التطبيق</a>
   <button type="button" id="apkClose" aria-label="إغلاق" style="background:none;border:0;color:#9ca3af;font-size:20px;line-height:1;padding:4px;cursor:pointer">×</button>
 </div>
 <script>
@@ -3024,9 +3040,9 @@ document.addEventListener('DOMContentLoaded',function(){var wa=document.getEleme
     var isIOS=/iPhone|iPad|iPod/i.test(ua);
     var f=document.getElementById("installFooter");
     if(f&&!inApp){
-      var st="display:inline-block;background:#ec4899;color:#3b0764;font-weight:900;font-size:13px;padding:8px 16px;border-radius:999px;text-decoration:none";
+      var st="display:inline-block;background:#c0527f;color:#3b0764;font-weight:900;font-size:13px;padding:8px 16px;border-radius:999px;text-decoration:none";
       if(isAndroid){f.innerHTML='<a href="'+APKURL+'" style="'+st+'">📲 ثبّت التطبيق</a>';f.style.display="block";}
-      else if(isIOS){f.innerHTML='<div style="display:inline-block;background:rgba(255,255,255,.08);border:1px solid rgba(236,72,153,.4);border-radius:14px;padding:8px 14px;font-size:12px;line-height:1.6"><b style="color:#f9a8d4">📲 ثبّت الچودي على الآيفون</b><br>افتح الموقع من سفاري ← اضغط مشاركة ← «إضافة إلى الشاشة الرئيسية»</div>';f.style.display="block";}
+      else if(isIOS){f.innerHTML='<div style="display:inline-block;background:rgba(255,255,255,.08);border:1px solid rgba(236,72,153,.4);border-radius:14px;padding:8px 14px;font-size:12px;line-height:1.6"><b style="color:#e3b7cb">📲 ثبّت الچودي على الآيفون</b><br>افتح الموقع من سفاري ← اضغط مشاركة ← «إضافة إلى الشاشة الرئيسية»</div>';f.style.display="block";}
     }
   }catch(e){}
 })();
