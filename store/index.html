@@ -1210,7 +1210,7 @@ window.applyLive = function(raw) { try { const E = window.__liveEdits, D = windo
             if (!r.ok) return false;
             const raw = await r.json();
             if (!Array.isArray(raw) || !raw.length) return false;
-            products = prep(raw);
+            window.__rawCat = raw; products = prep(applyLive(raw)); window.__staticCatalog = true; /* quota-fix R3: علامة إن الكتالوج الحقيقي اتحمّل من الاستضافة */
             requestAnimationFrame(() => renderProducts());
             openFromHash();
             return true;
@@ -1274,9 +1274,9 @@ window.applyLive = function(raw) { try { const E = window.__liveEdits, D = windo
             if (changed) { reapplyOfferPrices(); renderProducts(); }
           } catch (e) { console.warn('live prices skipped', e); }
         })();
-        // الأصناف بتتحفظ على جهاز العميل، ومش بتتحمّل تاني من Firebase إلا لو الأدمن غيّر حاجة (catalogVer)
-        const ver = storeSettings.catalogVer || 0, CK = "aljoudy_products_cache_v3";
-        // الطريق الأساسي: كتالوج عام ثابت من الاستضافة (من غير قراءات Firestore). لو فشل أو قديم نكمل بالطريق القديم تحت.
+        // الأصناف بتتحفظ على جهاز العميل (IndexedDB/localStorage) كنسخة احتياطية لو الملفات الثابتة فشلت
+        const CK = "aljoudy_products_cache_v3";
+        // الطريق الأساسي: كتالوج عام ثابت من الاستضافة (من غير قراءات Firestore). لو فشل نكمل بالكاش المحلي تحت، من غير قراءة مجموعة products.
         const SK = "aljoudy_static_catalog_v1";
         try {
           const mr = await fetch('/catalog-meta.json', { cache: 'no-cache' });
@@ -1299,33 +1299,30 @@ window.applyLive = function(raw) { try { const E = window.__liveEdits, D = windo
               return;
             }
           }
-        } catch (e) { console.warn("static catalog path failed, using Firestore", e); }
+        } catch (e) { console.warn("static catalog path failed, using local cache", e); }
+        /* quota-fix R3: ممنوع قراءة مجموعة products كلها من متصفح الزائر (~490 قراءة للزائر الواحد وبتخلّص حصة اليوم).
+           لو الطريق الثابت فشل بنعرض آخر كتالوج محفوظ على الجهاز مهما كان قديم، والسعر/التوفر بيتأكدوا لحظيًا عند إتمام الطلب (liveCheckCart). */
         let cached = await idbGet(CK);
         if (!cached) { try { cached = JSON.parse(localStorage.getItem(CK) || "null"); } catch (e) {} }
-        if (ver && cached && cached.ver === ver && Array.isArray(cached.data) && cached.data.length) {
-          products = prep(cached.data);
+        if (!(cached && Array.isArray(cached.data) && cached.data.length)) {
+          const sc = await idbGet(SK); /* آخر كتالوج ثابت محفوظ، بأي إصدار */
+          if (sc && Array.isArray(sc.data) && sc.data.length) cached = sc;
+        }
+        if (window.__staticCatalog) {
+          /* الكتالوج الحقيقي اتحمّل خلاص من /catalog.json في أول الصفحة؛ الفشل كان في ملف الإصدار بس */
+          requestAnimationFrame(() => renderProducts());
+          openFromHash();
+        } else if (await loadStaticCatalog()) {
+          return;
+        } else if (cached && Array.isArray(cached.data) && cached.data.length) {
+          window.__rawCat = cached.data; products = prep(applyLive(cached.data));
           requestAnimationFrame(() => renderProducts());
           openFromHash();
         } else {
-          // أثناء تحميل الكتالوج (أول زيارة أو بعد تغيير) بنعرض خانات تحميل بدل المنتجات التجريبية
-          const gridEl = document.getElementById('productsGrid');
-          if (gridEl) gridEl.innerHTML = Array.from({ length: 10 }).map(() => '<div class="bg-white rounded-2xl border border-gray-200 overflow-hidden shadow-xs animate-pulse"><div class="bg-sky-200" style="aspect-ratio:1/1"></div><div class="p-3 space-y-2"><div class="h-3 bg-sky-200 rounded w-3/4"></div><div class="h-3 bg-sky-200 rounded w-1/2"></div></div></div>').join('');
-          let prodSnap = null;
-          try { prodSnap = await getDocs(collection(appDb, "products")); }
-          catch (e) { if (await loadStaticCatalog()) return; throw e; }
-          if (!prodSnap.empty) {
-            const raw = prodSnap.docs.map(d => ({ id: d.id, ...d.data() })).filter(p => p.visible !== false && !p.demo);
-            products = prep(raw);
-            requestAnimationFrame(() => renderProducts());
-            openFromHash();
-            if (ver) idbSet(CK, { ver, data: raw });
-            try {
-              const serialized = JSON.stringify({ ver, data: raw });
-              if (ver && serialized.length < 1800000) localStorage.setItem(CK, serialized);
-            } catch (e) {}
-          } else {
-            renderProducts();
-          }
+          /* أول زيارة + فشل الملفات الثابتة + مفيش كاش: حالة فاضية واضحة بدل ~490 قراءة أو منتجات تجريبية */
+          products = [];
+          renderProducts();
+          showToast("⚠️ تعذر تحميل المنتجات دلوقتي، حدّث الصفحة وحاول تاني بعد شوية");
         }
       } catch (err) {
         console.error("Firestore init error:", err);
@@ -2300,8 +2297,14 @@ window.applyLive = function(raw) { try { const E = window.__liveEdits, D = windo
     }
 
     // فحص حي للسعر/التوفر وقت الشراء (الكتالوج الثابت ممكن يتأخر دقايق عن تعديلات الأدمن)
+    /* quota-fix R4: نتيجة الفحص الناجح بتتحفظ في الجلسة بتوقيع السلة (المنتجات+الكميات+الأسعار)،
+       فإعادة المحاولة بنفس السلة من غير تغيير مش بتقرأ Firestore تاني؛ أي تغيير في السلة بيغيّر التوقيع وبيعاد الفحص */
+    let liveCheckMemo = null;
+    const cartSig = () => cart.map(i => [String(i.id), Number(i.qty) || 0, Number(i.price) || 0].join(':')).sort().join('|');
     async function liveCheckCart() {
       if (!appDb || !cart.length) return true;
+      const sig = cartSig();
+      if (liveCheckMemo && liveCheckMemo.sig === sig) return true;
       try {
         const ids = [...new Set(cart.map(i => String(i.id)))];
         const snaps = await Promise.all(ids.map(id => getDoc(doc(appDb, 'products', id))));
@@ -2327,6 +2330,7 @@ window.applyLive = function(raw) { try { const E = window.__liveEdits, D = windo
         showToast("⚠️ مقدرناش نتأكد من الأسعار والتوفر دلوقتي (مشكلة مؤقتة عندنا). حاول تكمل طلبك تاني بعد دقيقة — سلة مشترياتك محفوظة");
         return false;
       }
+      liveCheckMemo = { sig }; /* بنحفظ النجاح بس: التصحيح أو الفشل لازم يتعاد فحصهم في المحاولة الجاية */
       return true;
     }
 
@@ -2350,7 +2354,6 @@ window.applyLive = function(raw) { try { const E = window.__liveEdits, D = windo
         return;
       }
 
-      if (!(await liveCheckCart())) return;
       if (normPhone(phone).length !== 11) { showToast("⚠️ رقم الموبايل إجباري (11 رقم)"); return; }
       if (method === 'إنستا باي' && !ipRefVal) { showToast("⚠️ اكتب رقم عملية التحويل على إنستا باي"); return; }
       const subtotal = cart.reduce((sum, item) => sum + (item.price * item.qty), 0);
@@ -2401,6 +2404,8 @@ window.applyLive = function(raw) { try { const E = window.__liveEdits, D = windo
         : (method === 'إنستا باي' ? `إنستا باي (${total.toLocaleString()} ج.م) — مرجع: ${ipRefVal}` : `نقداً عند الاستلام (${total.toLocaleString()} ج.م)`);
 
       for (const it of cart) { const pr = products.find(x => String(x.id) === String(it.id)); if (pr && vTracked(pr)) { const avail = vQty(pr, it.color, it.size); if (it.qty > avail) { showToast(avail <= 0 ? `"${it.name}" ${[it.color, it.size].filter(Boolean).join(' / ')} خلص ومبقاش متاح، شيله من السلة` : `المتاح من "${it.name}" ${[it.color, it.size].filter(Boolean).join(' / ')} ${avail} فقط، عدّل الكمية`); return; } } }
+      /* quota-fix R4: الفحص الحي آخر خطوة بعد كل التحقق المحلي، عشان محاولة مرفوضة محليًا متكلّفش قراءات */
+      if (!(await liveCheckCart())) return;
       const orderItems = cart.map(item => ({
         id: item.id,
         code: item.code || "",
@@ -2465,8 +2470,14 @@ window.applyLive = function(raw) { try { const E = window.__liveEdits, D = windo
         if (appDb && user && user.uid) {
           try {
             const custRef = doc(appDb, "customers", user.uid);
-            const existingSnap = await getDoc(custRef);
-            if (!existingSnap.exists()) {
+            /* quota-fix R7: لو بروفايل نفس العميل محمّل خلاص (loadProfile من تغيّر حالة الدخول) الوثيقة موجودة أكيد، فمنقرأهاش تاني */
+            if (curUser && curUser.uid === user.uid && profile) {
+              await updateDoc(custRef, {
+                ...mergedProfile,
+                updatedAt: new Date().toISOString()
+              });
+              profile = { ...profile, ...mergedProfile };
+            } else if (!(await getDoc(custRef)).exists()) {
               await setDoc(custRef, {
                 ...mergedProfile,
                 points: 0,
