@@ -2370,33 +2370,7 @@ window.applyLive = function(raw) { try { const E = window.__liveEdits, D = windo
           return;
         }
 
-        const webhookUrl = (storeSettings && storeSettings.notifyWebhook) ? storeSettings.notifyWebhook.trim() : "";
-        if (webhookUrl) {
-          try {
-            const itemsTxt = (orderPayload.items || []).map(i => `• ${i.name}${[i.color, i.size].filter(Boolean).length ? ` (${[i.color, i.size].filter(Boolean).join(" / ")})` : ""} × ${i.qty} = ${i.price * i.qty} ج`).join("\n");
-            const orderTxt = `🛒 طلب جديد #${orderRef}\n👤 ${orderPayload.customerName || ""}\n📞 ${orderPayload.customerPhone || ""}\n📍 ${orderPayload.governorateLabel || ""} — ${orderPayload.address || ""}\n💳 ${orderPayload.paymentMethod || ""}\n${itemsTxt}\nالمنتجات ${orderPayload.subtotal} ج + شحن ${orderPayload.shipping} ج${orderPayload.pointsDiscount ? ` − خصم نقاط ${orderPayload.pointsDiscount} ج` : ""} = الإجمالي ${orderPayload.total} ج`;
-            if (webhookUrl.includes("api.telegram.org")) {
-              const u = new URL(webhookUrl), chatId = u.searchParams.get("chat_id") || "";
-              await fetch(`https://api.telegram.org/bot${u.pathname.split("/bot")[1]}`, {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ chat_id: chatId, text: orderTxt })
-              });
-            } else {
-              await fetch(webhookUrl, {
-                method: "POST",
-                mode: "no-cors",
-                headers: { "Content-Type": "text/plain;charset=utf-8" },
-                body: JSON.stringify({
-                  ...orderPayload,
-                  orderRef: `#${orderRef}`
-                })
-              });
-            }
-          } catch (whErr) {
-            console.error("Webhook notify error:", whErr);
-          }
-        }
+        /* Order notifications are server-side only; never send from the client or embed a webhook/token here. */
       } finally {
         btn.disabled = false;
       }

@@ -78,7 +78,7 @@ def run():
     mp = os.path.join(ROOT, "catalog-meta.json")
     old = {}
     if os.path.exists(mp): old = json.load(open(mp))
-    sdict = {k: val(v) for k, v in s.get("fields", {}).items() if k not in ("livePrices", "liveEdits", "liveDel", "offersT")}  # livePrices is read live by the store, not published
+    sdict = {k: val(v) for k, v in s.get("fields", {}).items() if k not in ("livePrices", "liveEdits", "liveDel", "offersT", "notifyWebhook") and not any(x in k.lower() for x in ("webhook","token","secret","password"))}  # livePrices is read live by the store, not published
     for o in (sdict.get("offers") or []):  # offer images uploaded from admin are base64: save as files, publish URLs
         if isinstance(o, dict) and o.get("image"): o["image"] = externalize(o["image"])
     if not force and ver and old.get("ver") == ver:
