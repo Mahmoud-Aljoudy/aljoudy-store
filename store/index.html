@@ -1056,6 +1056,13 @@ window.addEventListener("error",e=>{try{const m="⚠️ خطأ في الصفحة
       return false;
     }
 
+    /* Telegram order notifications go through an external Cloudflare Worker
+       (see notify-worker/README.md). The storefront sends ONLY the order ID;
+       the Worker verifies the order in Firestore before notifying. No token
+       or webhook may ever be added here. Set this to the deployed Worker URL
+       (no trailing /notify) to enable; empty = notifications off. */
+    const ORDER_NOTIFY_URL = "";
+
     const firebaseConfig = {
       apiKey: "AIzaSyBnfPhU_gtKRHN-aVnvDuA-LwQh6z-LEJ4",
       authDomain: "aljoudy-58c8d.firebaseapp.com",
@@ -2307,6 +2314,7 @@ window.applyLive = function(raw) { try { const E = window.__liveEdits, D = windo
 
       const btn = document.getElementById('submitOrderBtn');
       let orderRef = "";
+      let orderDocId = "";
       const createdAtIso = new Date().toISOString();
       saveCustomerProfile({
         name,
@@ -2359,6 +2367,7 @@ window.applyLive = function(raw) { try { const E = window.__liveEdits, D = windo
           try {
             const docRef = await addDoc(collection(appDb, "orders"), orderPayload);
             orderRef = docRef.id.slice(-6).toUpperCase();
+            orderDocId = docRef.id;
             aljInc('analytics_days', aljDayKey(), 'orders'); /* طلب مكتمل — عدّاد تحليلات بس */
           } catch (err) {
             console.error("Order save error:", err); window._orderErr = err.code || err.message;
@@ -2370,7 +2379,18 @@ window.applyLive = function(raw) { try { const E = window.__liveEdits, D = windo
           return;
         }
 
-        /* Order notifications are server-side only; never send from the client or embed a webhook/token here. */
+        /* Notify via Worker with the order ID only (fire-and-forget; the
+           Worker verifies the order server-side). Never embed a token here. */
+        if (ORDER_NOTIFY_URL && orderDocId) {
+          try {
+            fetch(ORDER_NOTIFY_URL.replace(/\/+$/, "") + "/notify", {
+              method: "POST",
+              headers: { "content-type": "application/json" },
+              body: JSON.stringify({ orderId: orderDocId }),
+              keepalive: true
+            }).catch(() => {});
+          } catch (e) {}
+        }
       } finally {
         btn.disabled = false;
       }
