@@ -1669,11 +1669,11 @@ window.applyLive = function(raw) { try { const E = window.__liveEdits, D = windo
           const stale = false; // never fall back to the full Firestore product read (it burns the daily quota for every visitor); a slightly old static catalog is better
           if (meta && meta.ver && !stale) {
             let sc = await idbGet(SK);
-            let raw = (sc && sc.ver === meta.ver && Array.isArray(sc.data) && sc.data.length) ? sc.data : null;
+            let raw = (sc && sc.ver === meta.ver && sc.exportedAt === meta.exportedAt && sc.count === meta.count && Array.isArray(sc.data) && sc.data.length) ? sc.data : null;
             if (!raw) {
-              const cr = await fetch('/catalog.json?v=' + encodeURIComponent(meta.ver));
+              const cr = await fetch('/catalog.json?v=' + encodeURIComponent([meta.ver, meta.exportedAt, meta.count].join('|')), { cache: 'no-store' });
               const arr = cr.ok ? await cr.json() : null;
-              if (Array.isArray(arr) && arr.length) { raw = arr; idbSet(SK, { ver: meta.ver, data: arr }); }
+              if (Array.isArray(arr) && arr.length) { raw = arr; idbSet(SK, { ver: meta.ver, exportedAt: meta.exportedAt, count: meta.count, data: arr }); }
             }
             if (raw) {
               window.__rawCat = raw; products = prep(applyLive(raw));
