@@ -14,6 +14,14 @@ try:
     ALLOWLIST = set(json.load(open(_ALLOW_PATH)))
 except Exception:
     ALLOWLIST = set()
+# Products added via repo (Mahmoud 2026-12-26: bamboo towel set) that may not be
+# in Firestore yet. Merged into every export so they never disappear; once the
+# admin inserts the same id into Firestore, the Firestore version wins.
+_MANUAL_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "manual_products.json")
+try:
+    MANUAL = json.load(open(_MANUAL_PATH))
+except Exception:
+    MANUAL = []
 def eligible(pid):
     return pid in ALLOWLIST or bool(re.fullmatch(r"p_\d{10,}", str(pid)))
 FIELDS = ["badge","category","code","colors","description","discount","group","icon","id","image","images",
@@ -148,7 +156,8 @@ def run():
     _stale = (not os.path.exists(_cat)) or ("data:image" in open(_cat, encoding="utf-8", errors="ignore").read()) or (not os.path.isdir(os.path.join(ROOT, "img", "t"))) or (not os.path.exists(os.path.join(ROOT, "aljoudy-og-1200x630.jpg")))
     if not _stale and ALLOWLIST:
         try:
-            _stale = any(not eligible(p.get("id")) for p in json.load(open(_cat)))
+            _ids = {p.get("id") for p in json.load(open(_cat))}
+            _stale = any(not eligible(i) for i in _ids) or any(m.get("id") not in _ids for m in MANUAL)
         except Exception:
             _stale = True
     if not force and not _stale and ver and old.get("ver") == ver:
@@ -182,6 +191,26 @@ def run():
         if "image" in g: g["image"] = externalize(g["image"])
         if isinstance(g.get("images"), list): g["images"] = [externalize(x) for x in g["images"]]
         out.append(g)
+    _live_del = set()
+    try:
+        _live_del = {str(x) for x in (val(s["fields"]["liveDel"]) or [])}
+    except Exception:
+        pass
+    _have = {g.get("id") for g in out}
+    for m in MANUAL:
+        if m.get("id") in _have or str(m.get("id")) in _live_del or m.get("visible") is False:
+            continue
+        g = {k: m[k] for k in FIELDS if k in m}
+        _price = g.get("price") if isinstance(g.get("price"), (int, float)) else 0
+        _old = g.get("oldPrice") if isinstance(g.get("oldPrice"), (int, float)) else 0
+        if _price > 0 and _old > _price:
+            g["discount"] = _old - _price
+        else:
+            g["oldPrice"] = 0
+            g["discount"] = 0
+        if "image" in g: g["image"] = externalize(g["image"])
+        if isinstance(g.get("images"), list): g["images"] = [externalize(x) for x in g["images"]]
+        out.insert(0, g)
     missing = [p.get("image") for p in out if isinstance(p.get("image"), str) and p["image"].startswith("/img/") and not os.path.exists(os.path.join(ROOT, p["image"].lstrip("/")))]
     missing += ["/img/t/" + os.path.splitext(os.path.basename(p["image"]))[0] + ".webp" for p in out if isinstance(p.get("image"), str) and p["image"].startswith("/img/c/") and not os.path.exists(os.path.join(ROOT, "img", "t", os.path.splitext(os.path.basename(p["image"]))[0] + ".webp"))]
     if missing:
