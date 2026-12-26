@@ -1,6 +1,6 @@
 /* Service worker بسيط: الشبكة أولًا، ولو مفيش نت يعرض آخر نسخة محفوظة من الصفحة */
-const CACHE = "aljoudy-v1";
-const CORE = ["/", "/manifest.webmanifest", "/icons/icon-192.png", "/icons/icon-512.png"];
+const CACHE = "aljoudy-v2";
+const CORE = ["/", "/manifest.webmanifest", "/icon-192.png", "/icon-512.png"];
 
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).then(() => self.skipWaiting()));

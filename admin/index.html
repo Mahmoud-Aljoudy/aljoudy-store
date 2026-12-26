@@ -666,17 +666,59 @@ const byId = id => items.find(p => p.id === String(id));
 const bumpVer = () => { const v = Date.now(); return setDoc(doc(db, "settings", "store"), { catalogVer: v, productsCount: items.filter(p => !p.demo).length }, { merge: true }).then(() => { S.catalogVer = v; try { writeCache(); } catch (e) {} }).catch(e => console.warn("catalogVer", e)); };
 /* تعديلات لحظية: كل تعديل/إضافة/حذف منتج بيتكتب كمان جوه settings/store (liveEdits/liveDel) والمتجر بيطبّقه فورًا من نفس القراءة الواحدة، لحد ما التصدير ياخده. بنشيل الأقدم من 6 ساعات ونحافظ على الحجم تحت 500KB */
 const LIVE_F = ["badge", "category", "code", "colors", "description", "discount", "group", "icon", "image", "images", "name", "oldPrice", "price", "section", "sizes", "stock", "sub", "variants", "visible"];
-const pickLive = pub => { const o = {}; LIVE_F.forEach(k => { if (pub[k] !== undefined) o[k] = pub[k]; }); const big = x => typeof x === "string" && x.startsWith("data:") && x.length > 60000; if (big(o.image)) delete o.image; if (Array.isArray(o.images)) o.images = o.images.filter(x => !big(x)); return o; };
+/* 2026-12-26: صور التعديلات اللحظية.
+   منتج موجود في الكتالوج العام: مش بنخزّن صورته في liveEdits خالص (الكتالوج عنده صورة مستضافة)،
+   وده اللي بيفضّي مساحة للمنتجات الجديدة. منتج لسه مش في الكتالوج: بنخزّن صورته لو ≤ 60 ألف حرف. */
+let CAT_IDS = null, CAT_AT = 0;
+async function loadCatalogIds(force) {
+  if (!force && CAT_IDS && Date.now() - CAT_AT < 600000) return CAT_IDS;
+  /* مصدر 1: كتالوج المتجر (محتاج CORS من aljoudy2026). مصدر 2: ملف catalog-ids.json جوه مجلد اللوحة نفسها. */
+  const urls = ["https://aljoudy2026.web.app/catalog.json?ts=" + Date.now(), "catalog-ids.json?ts=" + Date.now()];
+  for (let i = 0; i < urls.length; i++) {
+    try {
+      const r = await fetch(urls[i], { cache: "no-store" });
+      if (!r.ok) throw new Error("catalog " + r.status);
+      const arr = await r.json();
+      if (Array.isArray(arr) && arr.length) {
+        CAT_IDS = new Set(arr.map(p => String(typeof p === "string" ? p : (p && p.id))));
+        CAT_AT = Date.now(); return CAT_IDS;
+      }
+    } catch (e) { console.warn("catalog ids unavailable:", urls[i], e && e.message); }
+  }
+  return CAT_IDS;
+}
+const inCatalog = id => (CAT_IDS ? CAT_IDS.has(String(id)) : null);
+/* 2026-12-26: ممنوع نشيل تعديل منتج لسه مش في الكتالوج، وإلا المنتج يختفي من المتجر خالص.
+   اللي في الكتالوج بيمشي على القاعدة القديمة (6 ساعات) لأن الكتالوج شايله بالفعل.
+   ولو الكتالوج مش متاح (fetch اترفض) بنستخدم نافذة 7 أيام بدل 6 ساعات. */
+function keepLiveEntry(k, x, cat, now) {
+  if (!x) return false;
+  const t = Number(x.t) || 0;
+  const known = cat ? cat.has(String(k)) : null;
+  if (known === true) return t > now - 6 * 3600000;
+  if (known === false) return true;
+  return t > now - 7 * 24 * 3600000;
+}
+const pickLive = (pub, id) => {
+  const o = {}; LIVE_F.forEach(k => { if (pub[k] !== undefined) o[k] = pub[k]; });
+  if (inCatalog(id) === true) { delete o.image; delete o.images; return o; }
+  const big = x => typeof x === "string" && x.startsWith("data:") && x.length > 60000;
+  if (big(o.image)) delete o.image;
+  if (Array.isArray(o.images)) o.images = o.images.filter(x => !big(x));
+  return o;
+};
+window.__aljFix = { loadCatalogIds: loadCatalogIds, inCatalog: inCatalog, keepLiveEntry: keepLiveEntry, pickLive: pickLive, ids: function () { return CAT_IDS; }, setIds: function (a) { CAT_IDS = a ? new Set(a.map(String)) : null; CAT_AT = Date.now(); } };
 async function liveWrite(edits, dels) {
   try {
     /* قراءات أقل: ندمج على النسخة المحلية S (اتقرت وقت فتح اللوحة) بدل getDoc لكل تعديل */
     const v = Date.now(), cut = v - 6 * 3600000, cur = S || {};
+    const cat = await loadCatalogIds(false);
     const E = {}, D = {};
-    Object.entries(cur.liveEdits || {}).forEach(([k, x]) => { if (x && Number(x.t) > cut) E[k] = x; });
+    Object.entries(cur.liveEdits || {}).forEach(([k, x]) => { if (keepLiveEntry(k, x, cat, v)) E[k] = x; });
     Object.entries(cur.liveDel || {}).forEach(([k, x]) => { if (Number(x) > cut) D[k] = Number(x); });
     Object.entries(edits || {}).forEach(([k, x]) => { E[k] = { ...x, t: v }; delete D[k]; });
     (dels || []).forEach(k => { D[k] = v; delete E[k]; });
-    let guard = 0; while (JSON.stringify(E).length > 500000 && guard++ < 200) { const k = Object.keys(E).find(k => E[k].image || E[k].images); if (!k) break; delete E[k].image; delete E[k].images; }
+    let guard = 0; while (JSON.stringify(E).length > 500000 && guard++ < 200) { const cands = Object.keys(E).filter(k => E[k].image || (Array.isArray(E[k].images) && E[k].images.length)); if (!cands.length) break; cands.sort((a, b) => ((E[b].image || "").length) - ((E[a].image || "").length)); delete E[cands[0]].image; delete E[cands[0]].images; }
     await updateDoc(doc(db, "settings", "store"), { liveEdits: E, liveDel: D, catalogVer: v }); S.catalogVer = v; S.liveEdits = E; S.liveDel = D;
   } catch (e) { console.warn("liveWrite", e); }
 }
@@ -686,7 +728,7 @@ async function sync(p) {
   /* أسعار لحظية: نكتب آخر سعر للمنتج + نرفع catalogVer في كتابة واحدة على settings/store، والمتجر بيقراها فورًا (من غير ما يستنى التصدير) */
   const v = Date.now();
   try { await setDoc(doc(db, "settings", "store"), { catalogVer: v, livePrices: { [p.id]: { price: num(pub.price), oldPrice: num(pub.oldPrice), t: v } } }, { merge: true }); S.catalogVer = v; S.livePrices = { ...(S.livePrices || {}), [p.id]: { price: num(pub.price), oldPrice: num(pub.oldPrice), t: v } }; try { writeCache(); } catch (e) {} } catch (e) { console.warn("livePrices", e); bumpVer(); }
-  await liveWrite({ [p.id]: pickLive(pub) }, []);
+  await liveWrite({ [p.id]: pickLive(pub, p.id) }, []);
 }
 async function syncMany(list) {
   for (let i = 0; i < list.length; i += 200) {
@@ -695,7 +737,7 @@ async function syncMany(list) {
     await b.commit();
   }
   await bumpVer();
-  { const ch = list.filter(p => !p.demo); if (ch.length && ch.length <= 40) { const e = {}; ch.forEach(p => { const { cost, ...pub } = p; e[p.id] = pickLive(pub); }); await liveWrite(e, []); } }
+  { const ch = list.filter(p => !p.demo); if (ch.length && ch.length <= 40) { const e = {}; ch.forEach(p => { const { cost, ...pub } = p; e[p.id] = pickLive(pub, p.id); }); await liveWrite(e, []); } }
 }
 window.importCatalog = async () => {
   const have = new Set(items.map(p => p.id)), codes = new Set(items.map(p => p.code).filter(Boolean));
