@@ -1065,7 +1065,7 @@ window.addEventListener("error",e=>{try{const m="⚠️ خطأ في الصفحة
       </div>
       <div class="overflow-y-auto p-4 sm:p-5 space-y-4">
         <div class="aspect-square max-h-72 w-full rounded-xl overflow-hidden bg-purple-50 border">
-          <img id="detailProdImage" src="" alt="" class="w-full h-full object-cover" />
+          <img id="detailProdImage" src="" alt="" title="اضغط لتكبير الصورة" onclick="openImageZoomSrc(this.currentSrc||this.src,this.alt)" class="w-full h-full object-cover cursor-zoom-in" />
         </div>
         <div id="detailProdThumbs" class="flex gap-2 overflow-x-auto hidden"></div>
         <div class="flex items-center gap-2 flex-wrap"><div id="detailProdPath" class="text-[11px] font-bold text-pink-700"></div><span id="detailProdBadge" class="hidden bg-purple-100 text-purple-900 text-[11px] font-black px-2 py-0.5 rounded-full"></span></div>
@@ -1710,8 +1710,8 @@ window.applyLive = function(raw) { try { const E = window.__liveEdits, D = windo
         : `<div class="min-w-0"><label class="text-[11px] text-gray-500 block mb-0.5">${lbl}</label><select onchange="${map}['${p.id}']=this.value" class="w-full text-xs border border-gray-200 rounded-lg px-1.5 py-1 bg-violet-50 font-semibold text-gray-700">${arr.map(c => { const na = optQty(p, map === 'selectedColors' ? 'c' : 's', c) <= 0; return `<option value="${esc(c)}" ${na ? 'disabled' : ''} ${(map === 'selectedColors' ? selectedColors : selectedSizes)[p.id] === c ? 'selected' : ''}>${esc(c)}${na ? ' (غير متاح)' : ''}</option>`; }).join('')}</select></div>`;
       return `
         <div data-pid="${p.id}" class="bg-white rounded-2xl border border-gray-200 overflow-hidden shadow-xs hover:shadow-lg transition flex flex-col ${extra}">
-          <div class="relative aspect-square bg-purple-50 overflow-hidden group cursor-pointer" onclick="openProductDetail('${p.id}')">
-            <img src="${esc(thumbImg(p))}" onerror="thumbErr(this,'${p.id}')" alt="${esc(p.name)}" loading="lazy" decoding="async" class="w-full h-full object-cover group-hover:scale-105 transition duration-300" />
+          <div class="relative aspect-square bg-purple-50 overflow-hidden group cursor-zoom-in" onclick="openImageZoom('${p.id}')" title="اضغط لتكبير الصورة">
+            <img src="${esc(thumbImg(p))}" onerror="thumbErr(this,'${p.id}')" alt="${esc(p.name)}" loading="lazy" decoding="async" class="w-full h-full object-cover group-hover:scale-105 transition duration-300" /><span class="absolute bottom-2 left-2 bg-black/55 text-white text-[11px] font-black w-7 h-7 rounded-full flex items-center justify-center pointer-events-none" aria-hidden="true">🔍</span>
             ${off > 0 ? `<span class="off-badge absolute top-2 right-2 text-white text-[10px] sm:text-xs font-black px-2 py-0.5 rounded-full">خصم ${off}٪</span>` : ''}
             ${(p.badge && !off) ? `<span class="absolute top-2 right-2 bg-purple-900/90 text-pink-300 text-[10px] sm:text-xs font-bold px-2 py-0.5 rounded-full">${esc(p.badge)}</span>` : ''}
             ${(() => { const o = activeOffers().find(o => o.type === 'bogo' && offerHasProduct(o, p.id)); return o ? `<span class="absolute bottom-2 right-2 bg-green-600 text-white text-[10px] sm:text-xs font-black px-2 py-0.5 rounded-full shadow">🎁 اشترِ ${parseInt(o.buyQty) || 1} + ${parseInt(o.getQty) || 1} مجانًا</span>` : ''; })()}
@@ -2976,6 +2976,112 @@ window.applyLive = function(raw) { try { const E = window.__liveEdits, D = windo
       }, { passive: true });
       ['touchend', 'touchcancel'].forEach(ev => document.addEventListener(ev, () => { clearTimeout(lpTimer); lpCard = null; }, { passive: true }));
     })();
+
+
+    /* عارض صورة بملء الشاشة: بيحمّل النسخة الأصلية الكبيرة (/img/c) وقت الفتح بس،
+       والقائمة بتفضل على الثمبنيل الخفيف. زوم بإصبعين/دبل تاب/عجلة، وسحب للتحريك. */
+    window.openImageZoom = function(productId) {
+      const p = products.find(item => String(item.id) === String(productId));
+      if (!p) return;
+      window.openImageZoomSrc(prodImg(p), p.name || "");
+    };
+    window.openImageZoomSrc = function(src, alt) {
+      if (!src) return;
+      let ov = document.getElementById('imgZoomOverlay');
+      if (!ov) {
+        ov = document.createElement('div');
+        ov.id = 'imgZoomOverlay';
+        ov.setAttribute('role', 'dialog');
+        ov.setAttribute('aria-label', 'عرض الصورة بملء الشاشة');
+        ov.style.cssText = 'position:fixed;inset:0;z-index:300;background:#000;display:none;overflow:hidden;touch-action:none;overscroll-behavior:contain';
+        ov.innerHTML =
+          '<div id="imgZoomLoading" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:14px">جاري تحميل الصورة بجودتها الأصلية…</div>' +
+          '<img id="imgZoomImg" alt="" draggable="false" style="position:absolute;left:50%;top:50%;max-width:100vw;max-height:100dvh;width:auto;height:auto;transform:translate(-50%,-50%);transform-origin:center;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;will-change:transform" />' +
+          '<button type="button" id="imgZoomClose" aria-label="إغلاق" style="position:absolute;top:max(12px,env(safe-area-inset-top));inset-inline-end:12px;width:44px;height:44px;border-radius:9999px;background:rgba(255,255,255,.16);color:#fff;font-size:20px;font-weight:900;border:1px solid rgba(255,255,255,.35);z-index:2">✕</button>' +
+          '<div style="position:absolute;bottom:max(14px,env(safe-area-inset-bottom));left:0;right:0;text-align:center;color:rgba(255,255,255,.75);font-size:12px;font-weight:700;pointer-events:none">قرّب بإصبعين أو دبل تاب • اسحب للتحريك</div>';
+        document.body.appendChild(ov);
+        const img = ov.querySelector('#imgZoomImg');
+        const st = { scale: 1, x: 0, y: 0, pointers: new Map(), pinchD: 0, pinchS: 1, lastTap: 0, moved: 0, downT: 0 };
+        ov._st = st;
+        const apply = () => {
+          const maxX = Math.max(0, (img.clientWidth * st.scale - ov.clientWidth) / 2 + 40);
+          const maxY = Math.max(0, (img.clientHeight * st.scale - ov.clientHeight) / 2 + 40);
+          st.x = Math.min(maxX, Math.max(-maxX, st.x));
+          st.y = Math.min(maxY, Math.max(-maxY, st.y));
+          img.style.transform = `translate(calc(-50% + ${st.x}px), calc(-50% + ${st.y}px)) scale(${st.scale})`;
+        };
+        ov._apply = apply;
+        const setScale = (ns, cx, cy) => {
+          ns = Math.min(6, Math.max(1, ns));
+          if (cx != null && ns !== st.scale) {
+            const r = ov.getBoundingClientRect();
+            const px = cx - r.left - r.width / 2, py = cy - r.top - r.height / 2;
+            st.x = px - (px - st.x) * (ns / st.scale);
+            st.y = py - (py - st.y) * (ns / st.scale);
+          }
+          st.scale = ns;
+          if (st.scale === 1) { st.x = 0; st.y = 0; }
+          apply();
+        };
+        ov.querySelector('#imgZoomClose').addEventListener('click', e => { e.stopPropagation(); window.closeImageZoom(); });
+        ov.addEventListener('pointerdown', e => {
+          if (e.target.id === 'imgZoomClose') return;
+          ov.setPointerCapture(e.pointerId);
+          st.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+          st.moved = 0; st.downT = Date.now();
+          if (st.pointers.size === 2) {
+            const [a, b] = [...st.pointers.values()];
+            st.pinchD = Math.hypot(a.x - b.x, a.y - b.y); st.pinchS = st.scale;
+          }
+        });
+        ov.addEventListener('pointermove', e => {
+          if (!st.pointers.has(e.pointerId)) return;
+          const prev = st.pointers.get(e.pointerId);
+          const dx = e.clientX - prev.x, dy = e.clientY - prev.y;
+          st.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+          st.moved += Math.abs(dx) + Math.abs(dy);
+          if (st.pointers.size === 2) {
+            const [a, b] = [...st.pointers.values()];
+            const d = Math.hypot(a.x - b.x, a.y - b.y);
+            if (st.pinchD > 0) setScale(st.pinchS * d / st.pinchD, (a.x + b.x) / 2, (a.y + b.y) / 2);
+          } else if (st.pointers.size === 1 && st.scale > 1) {
+            st.x += dx; st.y += dy; apply();
+          }
+        });
+        const up = e => {
+          const wasPinch = st.pointers.size >= 2;
+          st.pointers.delete(e.pointerId);
+          if (st.pointers.size === 1) { const [a] = [...st.pointers.values()]; st.pointers.set([...st.pointers.keys()][0], a); }
+          if (!wasPinch && st.moved < 8 && Date.now() - st.downT < 350 && e.target.id !== 'imgZoomClose') {
+            const now = Date.now();
+            if (now - st.lastTap < 320) { setScale(st.scale > 1 ? 1 : 2.5, e.clientX, e.clientY); st.lastTap = 0; }
+            else st.lastTap = now;
+          }
+        };
+        ov.addEventListener('pointerup', up);
+        ov.addEventListener('pointercancel', up);
+        ov.addEventListener('wheel', e => { e.preventDefault(); setScale(st.scale * (e.deltaY < 0 ? 1.15 : 0.87), e.clientX, e.clientY); }, { passive: false });
+        document.addEventListener('keydown', e => { if (e.key === 'Escape' && ov.style.display !== 'none') window.closeImageZoom(); });
+      }
+      const img = ov.querySelector('#imgZoomImg');
+      const loading = ov.querySelector('#imgZoomLoading');
+      const st = ov._st; st.scale = 1; st.x = 0; st.y = 0; st.pointers.clear(); st.lastTap = 0;
+      img.alt = alt || "";
+      loading.style.display = 'flex';
+      img.style.opacity = '0';
+      img.onload = () => { loading.style.display = 'none'; img.style.opacity = '1'; ov._apply(); };
+      img.onerror = () => { loading.textContent = 'تعذر تحميل الصورة'; };
+      img.removeAttribute('src');
+      ov.style.display = 'block';
+      document.body.style.overflow = 'hidden';
+      img.src = src; /* الأصلية الكبيرة بتتحمّل هنا بس، مش في القائمة */
+      if (img.complete && img.naturalWidth) img.onload();
+    };
+    window.closeImageZoom = function() {
+      const ov = document.getElementById('imgZoomOverlay');
+      if (ov) ov.style.display = 'none';
+      if (document.getElementById('productDetailModal').classList.contains('hidden')) document.body.style.overflow = '';
+    };
 
     window.openProductDetail = function(productId) {
       const p = products.find(item => String(item.id) === String(productId));

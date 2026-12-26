@@ -45,13 +45,19 @@ def externalize(u):
         name = "ex-" + hashlib.sha256(raw).hexdigest()[:12] + ".jpg"
         os.makedirs(os.path.join(ROOT, "img", "c"), exist_ok=True)
         path = os.path.join(ROOT, "img", "c", name)
-        if not os.path.exists(path):
-            try:
-                from PIL import Image
-                im = Image.open(io.BytesIO(raw)).convert("RGB"); im.thumbnail((1000, 1000))
-                im.save(path, "JPEG", quality=80, optimize=True)
-            except Exception:
+        # النسخة الكبيرة للعارض بملء الشاشة: الأصل زي ما اترفع من غير إعادة ضغط
+        # ولا تصغير (لحد 2048px)؛ القائمة بتستخدم الثمبنيل 520px بس.
+        # بنعيد الكتابة كل تصدير عشان أي نسخة قديمة مصغّرة (1000px) تتحدّث للأصل.
+        try:
+            from PIL import Image
+            im = Image.open(io.BytesIO(raw))
+            if max(im.size) <= 2048:
                 open(path, "wb").write(raw)
+            else:
+                im = im.convert("RGB"); im.thumbnail((2048, 2048))
+                im.save(path, "JPEG", quality=90, optimize=True)
+        except Exception:
+            open(path, "wb").write(raw)
         _thumb(path, name)
         return "/img/c/" + name
     if isinstance(u, str) and u.startswith("/img/") and not u.startswith(("/img/c/", "/img/t/")):
