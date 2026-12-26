@@ -578,8 +578,8 @@ const num = (v, f = 0) => { if (v === "" || v == null) return f; const x = Numbe
 const fmt = v => Math.round(num(v)).toLocaleString();
 const NOIMG = "data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27/%3E";
 const { SECTIONS, CATALOG, classify, artFor, withImages } = window.ALJ;
-const img = p => `src="${esc((p.images && p.images[0]) || p.image || artFor(p))}" loading="lazy" decoding="async" onerror="imgFb(this,'${p.id}')"`;
-window.imgFb = (el, id) => { const p = byId(id), n = (+el.dataset.n || 0) + 1; el.dataset.n = n; const alt = p && p.images && p.images[n]; if (alt && n < 2) { el.src = alt; return; } el.onerror = null; el.src = p ? artFor(p) : NOIMG; };
+const img = p => `src="${esc(p._thumb || (p.images && p.images[0]) || p.image || artFor(p))}" loading="lazy" decoding="async" width="56" height="56" onerror="imgFb(this,'${p.id}')"`;
+window.imgFb = (el, id) => { const p = byId(id), n = (+el.dataset.n || 0) + 1; el.dataset.n = n; if (p && p._thumb && n === 1 && el.src.includes("/img/t/")) { el.src = el.src.replace("/img/t/", "/img/c/").replace(/\.webp$/, ".jpg"); return; } const alt = p && p.images && p.images[n]; if (alt && n < 2 && !String(alt).startsWith("data:")) { el.src = alt; return; } el.onerror = null; el.src = p ? artFor(p) : NOIMG; };
 const dt = s => { try { return new Date(s).toLocaleString("ar-EG", { dateStyle: "short", timeStyle: "short" }); } catch (e) { return ""; } };
 let items = [], orders = [], custs = [], S = {}, selected = new Set(), editingId = null, tab = "p", oFlt = "all", toastT;
 const STAT = ["جديد", "قيد التجهيز", "تم الشحن", "تم التسليم", "ملغي"];
@@ -672,7 +672,7 @@ const LIVE_F = ["badge", "category", "code", "colors", "description", "discount"
 let CAT_IDS = null, CAT_AT = 0;
 /* 2026-12-26 v3: embedded 349 allowlist fallback so the 952 extra seed cat_* docs
    stay hidden even if catalog fetch fails or an old device cache is shown first. */
-window.__aljAdminVer = "2026-12-26-hide952-v3";
+window.__aljAdminVer = "2026-12-26-lite-v4";
 const CAT_ALLOW = ["9sMzSfRLTrIjXivHwlrP", "cat_L001", "cat_L002", "cat_L004", "cat_L005", "cat_L006", "cat_L007", "cat_L008", "cat_L010", "cat_L011", "cat_L012", "cat_L013", "cat_L014", "cat_L015", "cat_L016", "cat_L017", "cat_L018", "cat_L019", "cat_L021", "cat_L022", "cat_L024", "cat_L026", "cat_L027", "cat_L029", "cat_L032", "cat_L033", "cat_L034", "cat_L035", "cat_L039", "cat_L043", "cat_L046", "cat_L049", "cat_L065", "cat_L093", "cat_L094", "cat_L095", "cat_L096", "cat_L097", "cat_L098", "cat_L101", "cat_L103", "cat_L104", "cat_L108", "cat_L109", "cat_L110", "cat_L115", "cat_L128", "cat_L133", "cat_L135", "cat_L136", "cat_L137", "cat_L138", "cat_L140", "cat_L145", "cat_L149", "cat_L157", "cat_L165", "cat_L167", "cat_L169", "cat_L173", "cat_L181", "cat_L182", "cat_L183", "cat_L184", "cat_L185", "cat_L186", "cat_L187", "cat_L188", "cat_L190", "cat_L191", "cat_L192", "cat_L193", "cat_L195", "cat_L196", "cat_L197", "cat_L198", "cat_L252", "cat_L254", "cat_L268", "na_41", "na_42", "na_43", "na_44", "na_45", "na_46", "na_47", "na_48", "na_49", "na_50", "na_51", "na_52", "na_53", "na_54", "na_55", "na_56", "na_57", "na_58", "na_59", "na_60", "na_61", "na_62", "na_63", "na_64", "na_65", "na_66", "na_67", "na_70", "na_71", "na_72", "na_73", "na_74", "na_75", "na_76", "na_77", "na_78", "nc_100", "nc_101", "nc_102", "nc_103", "nc_104", "nc_105", "nc_106", "nc_107", "nc_108", "nc_109", "nc_110", "nc_111", "nc_112", "nc_113", "nc_114", "nc_115", "nc_116", "nc_117", "nc_118", "nc_119", "nc_120", "nc_121", "nc_122", "nc_123", "nc_124", "nc_125", "nc_126", "nc_127", "nc_128", "nc_129", "nc_130", "nc_131", "nc_132", "nc_133", "nc_134", "nc_135", "nc_136", "nc_137", "nc_138", "nc_139", "nc_140", "nc_141", "nc_142", "nc_143", "nc_144", "nc_145", "nc_146", "nc_147", "nc_148", "nc_149", "nc_150", "nc_151", "nc_152", "nc_153", "nc_154", "nc_155", "nc_156", "nc_157", "nc_158", "nc_159", "nc_160", "nc_161", "nc_162", "nc_163", "nc_164", "nc_165", "nc_166", "nc_167", "nc_168", "nc_169", "nc_170", "nc_171", "nc_172", "nc_173", "nc_174", "nc_175", "nc_176", "nc_177", "nc_178", "nc_179", "nc_180", "nc_181", "nc_182", "nc_183", "nc_184", "nc_185", "nc_186", "nc_187", "nc_188", "nc_189", "nc_190", "nc_191", "nc_192", "nc_193", "nc_194", "nc_195", "nc_196", "nc_197", "nc_198", "nc_199", "nc_56", "nc_57", "nc_58", "nc_59", "nc_60", "nc_61", "nc_62", "nc_63", "nc_64", "nc_65", "nc_66", "nc_67", "nc_68", "nc_69", "nc_70", "nc_71", "nc_72", "nc_73", "nc_74", "nc_75", "nc_76", "nc_77", "nc_78", "nc_79", "nc_80", "nc_81", "nc_82", "nc_83", "nc_84", "nc_85", "nc_86", "nc_87", "nc_88", "nc_89", "nc_90", "nc_91", "nc_92", "nc_93", "nc_94", "nc_95", "nc_96", "nc_97", "nc_98", "nc_99", "nf_01", "nf_02", "nf_03", "nf_04", "nf_05", "nf_06", "nf_07", "nf_08", "nf_09", "nf_10", "nf_11", "nf_12", "nf_13", "nf_14", "nf_15", "nf_16", "nf_17", "nf_18", "nf_19", "nf_20", "nf_21", "nf_22", "nf_23", "nf_24", "nf_25", "nf_26", "nf_27", "nf_28", "nf_29", "nf_30", "nf_31", "p_1796498793785", "p_1796498847964", "p_1796498857223", "p_1796498866633", "p_1796498876148", "p_1796498892132", "p_1796498901509", "p_1796498910796", "p_1796498920118", "p_1796498929464", "p_1796498939122", "p_1796498948628", "p_1796498957998", "p_1796498967285", "p_1796498983275", "p_1796498993292", "p_1796499002691", "p_1796499012393", "p_1796499021870", "p_1796499031397", "p_1796499040757", "p_1796499050126", "p_1796499059511", "p_1796499068827", "p_1796499078443", "p_1796499096520", "p_1796499105995", "p_1796499119802", "p_1796499129135", "p_1796499138582", "p_1796499161071", "p_1796499175124", "p_1796499189101", "p_1796499202930", "p_1796499225770", "p_1796499239662", "p_1796499249161", "p_1796499262889", "p_1796499276682", "p_1796499291391", "p_1796499305326", "p_1796499314661", "p_1796499337220", "p_1796499370415", "p_1796499384222", "p_1796499407687", "p_1796499440643", "p_1796499456125", "p_1796499465572", "p_1796499474973", "p_1796499484252", "p_1796499493681", "p_1798119746376", "p_1798279668630", "p_1798280834527", "p_1798281348159", "p_1798281718135", "p_1798281847347", "p_1798281929633"];
 const hideSeed = (list, ids) => { const ok = ids || new Set(CAT_ALLOW); return list.filter(x => !(String(x.id).startsWith("cat_") && !ok.has(String(x.id)))); };
 async function loadCatalogIds(force) {
@@ -707,6 +707,7 @@ function keepLiveEntry(k, x, cat, now) {
 }
 const pickLive = (pub, id) => {
   const o = {}; LIVE_F.forEach(k => { if (pub[k] !== undefined) o[k] = pub[k]; });
+  if (pub._lite) { delete o.image; delete o.images; delete o.description; return o; }
   if (inCatalog(id) === true) { delete o.image; delete o.images; return o; }
   const big = x => typeof x === "string" && x.startsWith("data:") && x.length > 60000;
   if (big(o.image)) delete o.image;
@@ -729,7 +730,8 @@ async function liveWrite(edits, dels) {
   } catch (e) { console.warn("liveWrite", e); }
 }
 async function sync(p) {
-  if (p.demo) return; const { cost, ...pub0 } = p; const pub = stripGen(pub0);
+  if (p.demo) return; if (p._lite) await ensureFull(p);
+  const { cost, _lite, _thumb, ...pub0 } = p; const pub = stripGen(pub0);
   await setDoc(doc(db, "products", p.id), pub, { merge: true }); await setDoc(doc(db, "product_costs", p.id), { cost }, { merge: true });
   /* أسعار لحظية: نكتب آخر سعر للمنتج + نرفع catalogVer في كتابة واحدة على settings/store، والمتجر بيقراها فورًا (من غير ما يستنى التصدير) */
   const v = Date.now();
@@ -739,11 +741,11 @@ async function sync(p) {
 async function syncMany(list) {
   for (let i = 0; i < list.length; i += 200) {
     const b = writeBatch(db);
-    list.slice(i, i + 200).filter(p => !p.demo).forEach(p => { const { cost, ...pub } = p; b.set(doc(db, "products", p.id), pub, { merge: true }); b.set(doc(db, "product_costs", p.id), { cost }, { merge: true }); });
+    list.slice(i, i + 200).filter(p => !p.demo).forEach(p => { const { cost, _lite, _thumb, ...pub } = p; if (_lite) { delete pub.image; delete pub.images; delete pub.description; } b.set(doc(db, "products", p.id), pub, { merge: true }); b.set(doc(db, "product_costs", p.id), { cost }, { merge: true }); });
     await b.commit();
   }
   await bumpVer();
-  { const ch = list.filter(p => !p.demo); if (ch.length && ch.length <= 40) { const e = {}; ch.forEach(p => { const { cost, ...pub } = p; e[p.id] = pickLive(pub, p.id); }); await liveWrite(e, []); } }
+  { const ch = list.filter(p => !p.demo); if (ch.length && ch.length <= 40) { const e = {}; ch.forEach(p => { const { cost, _thumb, ...pub } = p; e[p.id] = pickLive(pub, p.id); }); await liveWrite(e, []); } }
 }
 window.importCatalog = async () => {
   const have = new Set(items.map(p => p.id)), codes = new Set(items.map(p => p.code).filter(Boolean));
@@ -763,29 +765,68 @@ window.deleteSelected = async () => {
     items = items.filter(p => !selected.has(p.id)); selected.clear(); renderList(); toast(`✓ تم حذف ${ids.length} صنف`);
   } catch (e) { fail(e, "تعذر الحذف"); }
 };
-const CACHE_KEY = "alj_admin_products_v3"; try { localStorage.removeItem("alj_admin_products_v2"); } catch (e) {}
+const CACHE_KEY = "alj_admin_products_v4"; try { localStorage.removeItem("alj_admin_products_v2"); localStorage.removeItem("alj_admin_products_v3"); } catch (e) {}
 const readCacheFull = () => { try { const c = JSON.parse(localStorage.getItem(CACHE_KEY) || "null"); return c && Array.isArray(c.data) && c.data.length ? c : null; } catch (e) { return null; } };
 const readCache = () => { const c = readCacheFull(); return c ? c.data : null; };
-const writeCache = () => { try { const s = JSON.stringify({ t: Date.now(), ver: String(S.catalogVer || ""), count: items.filter(p => !p.demo).length, data: items.filter(p => !p.demo) }); if (s.length < 3500000) localStorage.setItem(CACHE_KEY, s); } catch (e) {} };
+const writeCache = () => { try { const lite = items.filter(p => !p.demo).map(p => (p.image && String(p.image).startsWith("data:") && p.image.length > 2000) ? { ...p, image: "", images: [], _lite: true } : p); const s = JSON.stringify({ t: Date.now(), ver: String(S.catalogVer || ""), count: lite.length, data: lite }); if (s.length < 3500000) localStorage.setItem(CACHE_KEY, s); } catch (e) {} };
+/* 2026-12-26 lite v4: list load WITHOUT embedded base64 images/description.
+   Before: getDocs(products) pulled ~46MB of data: images for the 349 (1301 docs total),
+   cache write failed (>3.5MB) so every open re-downloaded everything and the list area
+   stayed empty/heavy. Now: Firestore REST runQuery with a field mask (no image/images/
+   description), list thumbs from the store catalog (/img/t/*.webp, lazy), and the full
+   single document (image+description) is fetched only when opening/saving that product. */
+const fsVal = v => { if (!v || typeof v !== "object") return undefined; if ("stringValue" in v) return v.stringValue; if ("integerValue" in v) return Number(v.integerValue); if ("doubleValue" in v) return v.doubleValue; if ("booleanValue" in v) return v.booleanValue; if ("nullValue" in v) return null; if ("arrayValue" in v) return (v.arrayValue.values || []).map(fsVal); if ("mapValue" in v) { const o = {}; Object.entries(v.mapValue.fields || {}).forEach(([k, x]) => o[k] = fsVal(x)); return o; } if ("timestampValue" in v) return v.timestampValue; return undefined; };
+async function liteCollection(name, fields) {
+  const u = auth.currentUser; if (!u) throw new Error("no-auth");
+  const tok = await u.getIdToken();
+  const r = await fetch(`https://firestore.googleapis.com/v1/projects/${cfg.projectId}/databases/(default)/documents:runQuery`, { method: "POST", headers: { Authorization: "Bearer " + tok, "Content-Type": "application/json" }, body: JSON.stringify({ structuredQuery: { select: { fields: fields.map(f => ({ fieldPath: f })) }, from: [{ collectionId: name }] } }) });
+  if (!r.ok) throw new Error("lite " + r.status);
+  const arr = await r.json(), out = [];
+  for (const row of arr) { if (!row.document) continue; const o = { id: row.document.name.split("/").pop() }; Object.entries(row.document.fields || {}).forEach(([k, v]) => o[k] = fsVal(v)); out.push(o); }
+  return out;
+}
+async function loadThumbs() {
+  const r = await fetch("https://aljoudy2026.web.app/catalog.json?ts=" + Date.now(), { cache: "no-store" });
+  if (!r.ok) throw new Error("catalog " + r.status);
+  const arr = await r.json(), map = {};
+  (Array.isArray(arr) ? arr : []).forEach(p => { const im = String(p.image || ""); if (im.startsWith("/img/c/")) map[p.id] = "https://aljoudy2026.web.app" + im.replace("/img/c/", "/img/t/").replace(/\.(jpe?g|png)$/i, ".webp"); else if (/^https?:\/\//.test(im)) map[p.id] = im; });
+  return map;
+}
+async function ensureFull(p) {
+  if (!p || !p._lite || p.demo) return p;
+  try { const sn = await getDoc(doc(db, "products", p.id)); if (sn.exists()) { const d = sn.data(); p.image = d.image || ""; p.images = Array.isArray(d.images) ? d.images : (d.image ? [d.image] : []); if (!p.description) p.description = d.description || ""; } p._lite = false; } catch (e) { console.warn("ensureFull", e); }
+  return p;
+}
 async function loadProducts() {
-  const demos = items.filter(p => p.demo), costs = {};
-  /* المنتجات والتكاليف بيتحمّلوا مع بعض (بدل واحد ورا التاني) */
-  const [ps, catIds] = await Promise.all([
-    getDocs(collection(db, "products")),
-    loadCatalogIds(false).catch(() => null),
-    getDocs(collection(db, "product_costs")).then(s => s.forEach(d => costs[d.id] = d.data().cost)).catch(e => console.warn(e)),
-  ]);
-  if (ps.empty) { items = hideSeed(defaults.map(norm)); try { await syncMany(items); toast(`✓ تم رفع ${items.length} صنف افتراضي`); } catch (e) { fail(e, "تعذر رفع الأصناف الأولية"); } }
-  else items = ps.docs.map(d => norm({ ...d.data(), id: d.id, cost: costs[d.id] }));
-  /* 2026-12-26 (Mahmoud): hide the 952 extra seed cat_* docs; keep the 349 catalog
-     products and any new real admin product (p_<timestamp>). Export enforces the same. */
-  items = hideSeed(items, catIds);
+  const demos = items.filter(p => p.demo);
+  try {
+    const [lite, costRows, thumbs, catIds] = await Promise.all([
+      liteCollection("products", ["name", "code", "price", "oldPrice", "discount", "stock", "visible", "section", "group", "sub", "category", "icon", "colors", "sizes", "badge", "variants", "cost", "costEstimated", "demo"]),
+      liteCollection("product_costs", ["cost"]).catch(() => []),
+      loadThumbs().catch(() => ({})),
+      loadCatalogIds(false).catch(() => null),
+    ]);
+    if (!lite.length) throw new Error("lite-empty");
+    const costs = {}; costRows.forEach(r => costs[r.id] = r.cost);
+    items = lite.map(p => norm({ ...p, cost: costs[p.id] ?? p.cost, image: "", images: [], description: "", _lite: true, _thumb: thumbs[p.id] || "" }));
+    items = hideSeed(items, catIds);
+  } catch (e) {
+    console.warn("lite load failed, full fallback", e);
+    const costs = {};
+    const [ps, catIds] = await Promise.all([
+      getDocs(collection(db, "products")),
+      loadCatalogIds(false).catch(() => null),
+      getDocs(collection(db, "product_costs")).then(sn => sn.forEach(d => costs[d.id] = d.data().cost)).catch(err => console.warn(err)),
+    ]);
+    if (ps.empty) { items = hideSeed(defaults.map(norm)); try { await syncMany(items); toast(`✓ تم رفع ${items.length} صنف افتراضي`); } catch (err) { fail(err, "تعذر رفع الأصناف الأولية"); } }
+    else items = hideSeed(ps.docs.map(d => norm({ ...d.data(), id: d.id, cost: costs[d.id] })), catIds);
+  }
   items = [...items, ...demos];
   writeCache();
 }
 window.saveAllImages = async () => {
-  const list = items.filter(p => !p.demo);
-  if (!list.length) return toast("مفيش أصناف", true);
+  const list = items.filter(p => !p.demo && !p._lite);
+  if (!list.length) return toast("صور الأصناف محفوظة أصلًا في المتجر ✓");
   if (!confirm(`هيتم حفظ صورتين على الأقل لكل صنف (${list.length} صنف) — الأصناف اللي ليها صور بالفعل مش هتتغير. متابعة؟`)) return;
   const btn = $("imgBtn"); btn.disabled = true; btn.textContent = "⏳ جاري الحفظ...";
   try { await syncMany(list); writeCache(); toast(`✓ تم حفظ الصور لـ ${list.length} صنف`); } catch (e) { fail(e, "تعذر حفظ الصور"); }
@@ -820,7 +861,7 @@ function validateRows(showT) {
 const sumTxt = p => `${esc(p.section)} › ${esc(p.group)} › ${esc(p.sub)} • البيع: ${fmt(p.price)} ج • الخصم: ${fmt(p.discount)} ج${Array.isArray(p.variants) && p.variants.length ? " • المتاح: " + p.variants.reduce((a, v) => a + num(v.qty), 0) : ""}`;
 const fb = (p, k, l, v) => `<div><div class="text-[10px] text-gray-500 font-bold text-center">${l}</div><input id="${k}_${p.id}" type="${k === "code" ? "text" : "number"}" value="${esc(v)}" oninput="rowInput('${p.id}')" class="${k === "code" ? "code-input-field w-full" : "mini"}" /></div>`;
 function card(p) {
-  return `<div class="border border-gray-200 rounded-2xl p-3 space-y-3 ${p.visible ? "" : "opacity-60"}">
+  return `<div class="border border-gray-200 rounded-2xl p-3 space-y-3 ${p.visible ? "" : "opacity-60"}" style="content-visibility:auto;contain-intrinsic-size:auto 150px">
   <div class="flex items-start gap-2.5"><img id="img_${p.id}" ${img(p)} onclick="toggleSel('${p.id}')" class="product-selectable-img shrink-0 bg-gray-100 ${selected.has(p.id) ? "is-selected" : ""}" />
   <div class="flex-1 min-w-0 space-y-1.5">
     <button onclick="openDetail('${p.id}')" class="block w-full text-right"><div class="admin-product-title">${esc(p.name)} ›</div><div id="sum_${p.id}" class="text-[10.5px] text-gray-500 font-semibold">${sumTxt(p)}</div></button>
@@ -835,10 +876,10 @@ function visibleItems() {
   const q = $("q").value.trim().toLowerCase(), f = $("flt").value, fs = $("fSec").value, fg = $("fGrp").value;
   return items.filter(p => (!q || [p.name, p.code, p.sub, p.group, p.section].some(x => String(x).toLowerCase().includes(q))) && (f === "all" || calc(p).st === f) && (!fs || fs === "all" || p.section === fs) && (!fg || fg === "all" || p.group === fg));
 }
-let showN = 30;
+let showN = 12;
 let listScroll = 0;
-window.moreRows = () => { showN += 50; renderList(); };
-window.resetList = () => { showN = 30; renderList(); };
+window.moreRows = () => { showN += 24; renderList(); };
+window.resetList = () => { showN = 12; renderList(); };
 function renderList() {
   const _y = window.scrollY;
   const l = visibleItems(), shown = l.slice(0, showN);
@@ -872,7 +913,7 @@ window.cancelRow = id => { const p = byId(id); [["code", p.code], ["cost", p.cos
 window.toggleSel = id => { selected.has(id) ? selected.delete(id) : selected.add(id); $("img_" + id)?.classList.toggle("is-selected", selected.has(id)); syncSelAll(); };
 window.toggleSelectAll = c => { selected.clear(); if (c) visibleItems().forEach(p => selected.add(p.id)); items.forEach(p => $("img_" + p.id)?.classList.toggle("is-selected", selected.has(p.id))); syncSelAll(); };
 function syncSelAll() { const v = visibleItems(); $("selectAllCheckbox").checked = v.length > 0 && v.every(p => selected.has(p.id)); $("bulkSaveBtn").textContent = selected.size ? `حفظ (${selected.size})` : "حفظ"; }
-window.dupProduct = async id => { const p = byId(id), c = { ...p, id: "p_" + Date.now(), code: "" }; try { await sync(c); } catch (e) { return fail(e); } items.splice(items.indexOf(p) + 1, 0, c); renderList(); toast("تم النسخ — أدخل كوداً جديداً ثم احفظ"); };
+window.dupProduct = async id => { const p = byId(id); await ensureFull(p); const c = { ...p, id: "p_" + Date.now(), code: "", _lite: false, _thumb: "" }; try { await sync(c); } catch (e) { return fail(e); } items.splice(items.indexOf(p) + 1, 0, c); renderList(); toast("تم النسخ — أدخل كوداً جديداً ثم احفظ"); };
 async function removeProduct(id) { const p = byId(id); if (!p) return; if (!p.demo) { try { await deleteDoc(doc(db, "products", id)); await deleteDoc(doc(db, "product_costs", id)); bumpVer(); await liveWrite({}, [id]); } catch (e) { fail(e, "تعذر الحذف"); return false; } } items = items.filter(x => x.id !== id); selected.delete(id); return true; }
 window.delProduct = async id => { if (!confirm("حذف الصنف نهائياً؟")) return; if (await removeProduct(id)) { renderList(); toast("تم الحذف"); } };
 window.toggleDemo = () => { if (items.some(p => p.demo)) { if (!confirm("حذف المنتجات التجريبية؟")) return; items = items.filter(p => !p.demo); } else items = [...items, ...demoItems().map(norm)]; renderList(); };
@@ -893,8 +934,9 @@ window.dFillSubs = sb => { const S = secObj($("d_sec").value), G = S && S.groups
 function dSetPath(p) { $("d_sec").innerHTML = opts(withCur(SECTIONS.map(s => s.name), p.section), p.section); dFillGroups(p.group, p.sub); }
 
 // ===== صفحة تفاصيل الصنف =====
-window.openDetail = id => {
+window.openDetail = async id => {
   editingId = id; listScroll = window.scrollY;
+  if (id) { const _p = byId(id); if (_p && _p._lite) await ensureFull(_p); if (editingId !== id) return; }
   const fs = secObj($("fSec").value) || SECTIONS[0], fg = fs.groups.find(g => g.name === $("fGrp").value) || fs.groups[0];
   const p = id ? byId(id) : norm({ id: "", name: "", section: fs.name, group: fg.name, sub: fg.subs[0][0], sizes: fg.sizes || [], colors: fs.colors || [] }); if (!p) return;
   dSetPath(p); $("d_sizes").value = (p.sizes || []).join("، ");
@@ -1479,24 +1521,26 @@ window.setTab = t => {
 };
 window.renderList = renderList;
 async function boot() {
+  /* واجهة فورية: التبويبات والفلاتر ومكان القائمة يظهروا قبل أي تحميل */
+  try { initFilters(); renderTabs(); $("list").innerHTML = `<div class="text-center text-gray-500 font-bold py-8">جاري تحميل المنتجات…</div>`; } catch (e) { console.warn(e); }
   /* 1) عرض فوري من آخر نسخة محفوظة على الجهاز */
   const cached = readCache(); let shownFromCache = false;
   if (cached) { try { items = hideSeed(cached.map(norm)); initFilters(); renderList(); renderTabs(); shownFromCache = true; } catch (e) { console.warn(e); } }
   /* 2) تحميل كل حاجة مع بعض بدل ما تستنى واحدة ورا التانية */
   const pSet = getDoc(doc(db, "settings", "store")).then(s => { if (s.exists()) S = s.data(); }).catch(e => console.warn(e));
   const oc = readOrdersCache(); if (oc) { orders = oc; _ordersLoaded = true; _alertPrimed = true; }
-  const pOrd = oc ? Promise.resolve() : loadOrdersNew(); /* فتح اللوحة: من الجهاز بس، الطلبات الجديدة بتتجاب لما تفتح تبويب الطلبات أو كل 5 دقايق */
+  const pOrd = Promise.resolve(); /* الطلبات بعد رسم المنتجات، مش منافسة لتحميلها */
   /* قراءات أقل: لو نسخة الجهاز لسه بنفس catalogVer (آخر تعديل) منحمّلش المنتجات والتكاليف من Firestore تاني */
   await pSet;
   const cf = readCacheFull();
-  const pcOk = !cf || (Number(cf.count) === items.filter(p => !p.demo).length && (S.productsCount === undefined || Number(S.productsCount) === Number(cf.count)));
+  const pcOk = !cf || Number(cf.count) === items.filter(p => !p.demo).length;
   const fresh = cf && cf.ver && String(cf.ver) === String(S.catalogVer || "") && (Date.now() - (cf.t || 0)) < 7 * 24 * 3600 * 1000 /* نفس catalogVer = مفيش تعديلات، فالنسخة المحلية صالحة لحد أسبوع */ && pcOk;
   if (!(shownFromCache && fresh)) { try { await loadProducts(); } catch (e) { fail(e, "تعذر تحميل المنتجات"); } }
   const dirty = items.some(p => $("code_" + p.id) && isDirty(p));
   if (!shownFromCache) initFilters();
   if (!(shownFromCache && dirty)) renderList();
   renderTabs();
-  await Promise.all([pSet, pOrd]); renderTabs();
+  await Promise.all([pSet, pOrd]); renderTabs(); if (!oc) loadOrdersNew().then(() => renderTabs()).catch(e => console.warn(e));
   /* الطلبات الجديدة بتتجاب كل 15 دقيقة كاحتياطي (الإشعار الأساسي بقى تليجرام) — قراءة واحدة لكل مرة */
   renderAlertBar();
   if (!window._poll) window._poll = setInterval(async () => {
