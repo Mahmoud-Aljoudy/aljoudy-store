@@ -30,7 +30,8 @@ def externalize(u):
         return u
     raw = base64.b64decode(u.split(";base64,", 1)[1])
     name = "ex-" + hashlib.sha1(raw).hexdigest()[:12] + ".jpg"
-    path = os.path.join(ROOT, "img", name)
+    os.makedirs(os.path.join(ROOT, "img", "c"), exist_ok=True)
+    path = os.path.join(ROOT, "img", "c", name)
     if not os.path.exists(path):
         try:
             from PIL import Image
@@ -38,7 +39,7 @@ def externalize(u):
             im.save(path, "JPEG", quality=72, optimize=True, progressive=True)
         except Exception:
             open(path, "wb").write(raw)
-    return "https://aljoudy2026.web.app/img/" + name
+    return "/img/c/" + name
 OUTCOME_MESSAGES = {
     "unchanged": "The catalog data is current. Checking for eligible file changes.",
     "settings_only": "Prepared updated settings. This does not verify Hosting publication.",
@@ -111,6 +112,9 @@ def run():
         if "image" in g: g["image"] = externalize(g["image"])
         if isinstance(g.get("images"), list): g["images"] = [externalize(x) for x in g["images"]]
         out.append(g)
+    missing = [p.get("image") for p in out if isinstance(p.get("image"), str) and p["image"].startswith("/img/") and not os.path.exists(os.path.join(ROOT, p["image"].lstrip("/")))]
+    if missing:
+        print("refusing: missing image files", missing[:5]); return "refused"
     if len(out) < 50:  # sanity: never publish a truncated catalog
         print("refusing: only", len(out), "products"); return "refused"
     json.dump(out, open(os.path.join(ROOT, "catalog.json"), "w"), ensure_ascii=False, separators=(",", ":"))
