@@ -764,12 +764,16 @@ const writeCache = () => { try { const s = JSON.stringify({ t: Date.now(), ver: 
 async function loadProducts() {
   const demos = items.filter(p => p.demo), costs = {};
   /* المنتجات والتكاليف بيتحمّلوا مع بعض (بدل واحد ورا التاني) */
-  const [ps] = await Promise.all([
+  const [ps, catIds] = await Promise.all([
     getDocs(collection(db, "products")),
+    loadCatalogIds(false).catch(() => null),
     getDocs(collection(db, "product_costs")).then(s => s.forEach(d => costs[d.id] = d.data().cost)).catch(e => console.warn(e)),
   ]);
   if (ps.empty) { items = defaults.map(norm); try { await syncMany(items); toast(`✓ تم رفع ${items.length} صنف افتراضي`); } catch (e) { fail(e, "تعذر رفع الأصناف الأولية"); } }
   else items = ps.docs.map(d => norm({ ...d.data(), id: d.id, cost: costs[d.id] }));
+  /* 2026-12-26 (Mahmoud): hide the 952 extra seed cat_* docs; keep the 349 catalog
+     products and any new real admin product (p_<timestamp>). Export enforces the same. */
+  if (catIds) items = items.filter(p => !(String(p.id).startsWith("cat_") && !catIds.has(String(p.id))));
   items = [...items, ...demos];
   writeCache();
 }

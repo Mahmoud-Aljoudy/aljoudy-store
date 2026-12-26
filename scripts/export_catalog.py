@@ -3,9 +3,19 @@
 to store/catalog.json + store/catalog-meta.json. Skips the product listing (490 reads) unless
 settings/store.catalogVer changed since the last export. Emits a bounded outcome for the
 existing Actions workflow; a catalog prepared here has not been published to Hosting."""
-import json, os, sys, base64, hashlib, io, urllib.request, urllib.parse, shutil
+import json, os, sys, base64, hashlib, io, re, urllib.request, urllib.parse, shutil
 BASE = "https://firestore.googleapis.com/v1/projects/aljoudy-58c8d/databases/(default)/documents"
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "store")
+# Mahmoud approved 2026-12-26: public catalog is exactly the 349 allowlisted products.
+# The 952 extra seed cat_* docs in Firestore must never return to the store, even if
+# visible=true. A genuinely new admin product (admin mints ids as p_<timestamp>) enters.
+_ALLOW_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "catalog_allowlist.json")
+try:
+    ALLOWLIST = set(json.load(open(_ALLOW_PATH)))
+except Exception:
+    ALLOWLIST = set()
+def eligible(pid):
+    return pid in ALLOWLIST or bool(re.fullmatch(r"p_\d{10,}", str(pid)))
 FIELDS = ["badge","category","code","colors","description","discount","group","icon","id","image","images",
           "name","oldPrice","price","section","sizes","stock","sub","variants","visible"]  # public fields only
 def get(url):
@@ -136,6 +146,11 @@ def run():
     ensure_assets()
     _cat = os.path.join(ROOT, "catalog.json")
     _stale = (not os.path.exists(_cat)) or ("data:image" in open(_cat, encoding="utf-8", errors="ignore").read()) or (not os.path.isdir(os.path.join(ROOT, "img", "t"))) or (not os.path.exists(os.path.join(ROOT, "aljoudy-og-1200x630.jpg")))
+    if not _stale and ALLOWLIST:
+        try:
+            _stale = any(not eligible(p.get("id")) for p in json.load(open(_cat)))
+        except Exception:
+            _stale = True
     if not force and not _stale and ver and old.get("ver") == ver:
         if old.get("settings") == sdict:
             print("unchanged", ver); return "unchanged"
@@ -152,6 +167,7 @@ def run():
         f = {a: val(b) for a, b in d.get("fields", {}).items()}
         if f.get("visible") is False or f.get("demo"): continue
         f["id"] = d["name"].rsplit("/", 1)[1]
+        if ALLOWLIST and not eligible(f["id"]): continue  # 952 seed cat_* stay hidden
         g = {k: f[k] for k in FIELDS if k in f}
         # Pricing rule: the real sale price is the basis and never changes here.
         # discount is an amount in EGP; recompute it (and clear a bogus before-price)
