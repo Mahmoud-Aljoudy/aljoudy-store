@@ -3,7 +3,7 @@
 to store/catalog.json + store/catalog-meta.json. Skips the product listing (490 reads) unless
 settings/store.catalogVer changed since the last export. Emits a bounded outcome for the
 existing Actions workflow; a catalog prepared here has not been published to Hosting."""
-import json, os, sys, base64, hashlib, io, urllib.request, urllib.parse
+import json, os, sys, base64, hashlib, io, urllib.request, urllib.parse, shutil
 BASE = "https://firestore.googleapis.com/v1/projects/aljoudy-58c8d/databases/(default)/documents"
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "store")
 FIELDS = ["badge","category","code","colors","description","discount","group","icon","id","image","images",
@@ -24,22 +24,67 @@ def val(v):
     if k == "arrayValue": return [val(i) for i in x.get("values", [])]
     if k == "mapValue": return {a: val(b) for a, b in x.get("fields", {}).items()}
     return x
+def _thumb(src, name):
+    """520px WebP thumbnail under img/t for every img/c photo (cards use it, product page uses full)."""
+    dst = os.path.join(ROOT, "img", "t", os.path.splitext(name)[0] + ".webp")
+    if os.path.exists(dst): return
+    os.makedirs(os.path.dirname(dst), exist_ok=True)
+    try:
+        from PIL import Image
+        im = Image.open(src).convert("RGB"); im.thumbnail((520, 520))
+        im.save(dst, "WEBP", quality=72, method=4)
+    except Exception:
+        pass
 def externalize(u):
-    """Raster data: URIs (admin-uploaded base64 photos) are too heavy for the catalog: save as a file, return its absolute URL."""
-    if not (isinstance(u, str) and u.startswith("data:image/") and ";base64," in u and not u.startswith("data:image/svg")):
-        return u
-    raw = base64.b64decode(u.split(";base64,", 1)[1])
-    name = "ex-" + hashlib.sha1(raw).hexdigest()[:12] + ".jpg"
-    os.makedirs(os.path.join(ROOT, "img", "c"), exist_ok=True)
-    path = os.path.join(ROOT, "img", "c", name)
-    if not os.path.exists(path):
+    """Catalog image refs must be files, never embedded base64.
+    data: URIs (admin uploads) are saved to img/c; legacy /img/ex-*.jpg refs are
+    copied to img/c so the storefront thumbnail rewrite (/img/c -> /img/t) applies.
+    Returns /img/c/<name> and ensures a thumbnail exists."""
+    if isinstance(u, str) and u.startswith("data:image/") and ";base64," in u and not u.startswith("data:image/svg"):
+        raw = base64.b64decode(u.split(";base64,", 1)[1])
+        name = "ex-" + hashlib.sha256(raw).hexdigest()[:12] + ".jpg"
+        os.makedirs(os.path.join(ROOT, "img", "c"), exist_ok=True)
+        path = os.path.join(ROOT, "img", "c", name)
+        if not os.path.exists(path):
+            try:
+                from PIL import Image
+                im = Image.open(io.BytesIO(raw)).convert("RGB"); im.thumbnail((1000, 1000))
+                im.save(path, "JPEG", quality=80, optimize=True)
+            except Exception:
+                open(path, "wb").write(raw)
+        _thumb(path, name)
+        return "/img/c/" + name
+    if isinstance(u, str) and u.startswith("/img/") and not u.startswith(("/img/c/", "/img/t/")):
+        name = os.path.basename(u)
+        src = os.path.join(ROOT, "img", name)
+        dst = os.path.join(ROOT, "img", "c", name)
+        if os.path.exists(src):
+            os.makedirs(os.path.dirname(dst), exist_ok=True)
+            if not os.path.exists(dst): shutil.copyfile(src, dst)
+            _thumb(dst, name)
+            return "/img/c/" + name
+    if isinstance(u, str) and u.startswith("/img/c/"):
+        path = os.path.join(ROOT, u.lstrip("/"))
+        if os.path.exists(path): _thumb(path, os.path.basename(u))
+    return u
+def ensure_assets():
+    """Icons the service worker caches, and the OG share image, generated from repo icons."""
+    os.makedirs(os.path.join(ROOT, "icons"), exist_ok=True)
+    for n in ("icon-192.png", "icon-512.png", "maskable-512.png"):
+        src = os.path.join(ROOT, n)
+        if os.path.exists(src) and not os.path.exists(os.path.join(ROOT, "icons", n)):
+            shutil.copyfile(src, os.path.join(ROOT, "icons", n))
+    og = os.path.join(ROOT, "aljoudy-og-1200x630.jpg")
+    icon = os.path.join(ROOT, "icon-512.png")
+    if not os.path.exists(og) and os.path.exists(icon):
         try:
             from PIL import Image
-            im = Image.open(io.BytesIO(raw)).convert("RGB"); im.thumbnail((640, 640))
-            im.save(path, "JPEG", quality=72, optimize=True, progressive=True)
+            im = Image.open(icon).convert("RGBA"); im.thumbnail((560, 560))
+            canvas = Image.new("RGB", (1200, 630), (88, 28, 135))
+            canvas.paste(im, ((1200 - im.width) // 2, (630 - im.height) // 2), im)
+            canvas.save(og, quality=85)
         except Exception:
-            open(path, "wb").write(raw)
-    return "/img/c/" + name
+            pass
 OUTCOME_MESSAGES = {
     "unchanged": "The catalog data is current. Checking for eligible file changes.",
     "settings_only": "Prepared updated settings. This does not verify Hosting publication.",
@@ -82,7 +127,10 @@ def run():
     sdict = {k: val(v) for k, v in s.get("fields", {}).items() if k not in ("livePrices", "liveEdits", "liveDel", "offersT", "notifyWebhook") and not any(x in k.lower() for x in ("webhook","token","secret","password"))}  # livePrices is read live by the store, not published
     for o in (sdict.get("offers") or []):  # offer images uploaded from admin are base64: save as files, publish URLs
         if isinstance(o, dict) and o.get("image"): o["image"] = externalize(o["image"])
-    if not force and ver and old.get("ver") == ver:
+    ensure_assets()
+    _cat = os.path.join(ROOT, "catalog.json")
+    _stale = (not os.path.exists(_cat)) or ("data:image" in open(_cat, encoding="utf-8", errors="ignore").read()) or (not os.path.isdir(os.path.join(ROOT, "img", "t"))) or (not os.path.exists(os.path.join(ROOT, "aljoudy-og-1200x630.jpg")))
+    if not force and not _stale and ver and old.get("ver") == ver:
         if old.get("settings") == sdict:
             print("unchanged", ver); return "unchanged"
         # only store settings changed: refresh meta without re-reading products (1 read instead of ~550)
@@ -113,6 +161,7 @@ def run():
         if isinstance(g.get("images"), list): g["images"] = [externalize(x) for x in g["images"]]
         out.append(g)
     missing = [p.get("image") for p in out if isinstance(p.get("image"), str) and p["image"].startswith("/img/") and not os.path.exists(os.path.join(ROOT, p["image"].lstrip("/")))]
+    missing += ["/img/t/" + os.path.splitext(os.path.basename(p["image"]))[0] + ".webp" for p in out if isinstance(p.get("image"), str) and p["image"].startswith("/img/c/") and not os.path.exists(os.path.join(ROOT, "img", "t", os.path.splitext(os.path.basename(p["image"]))[0] + ".webp"))]
     if missing:
         print("refusing: missing image files", missing[:5]); return "refused"
     if len(out) < 50:  # sanity: never publish a truncated catalog
