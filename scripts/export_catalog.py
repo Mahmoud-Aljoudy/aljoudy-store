@@ -211,6 +211,22 @@ def run():
         if "image" in g: g["image"] = externalize(g["image"])
         if isinstance(g.get("images"), list): g["images"] = [externalize(x) for x in g["images"]]
         out.insert(0, g)
+    # Self-heal: image files that exist on the live store but not in this checkout
+    # (e.g. /img/c uploaded in a full-folder deploy) are fetched once from the live
+    # origin so export never refuses and future deploys keep every image.
+    for p in out:
+        for u in [p.get("image")] + (p.get("images") or []):
+            if isinstance(u, str) and u.startswith("/img/"):
+                dst = os.path.join(ROOT, u.lstrip("/"))
+                if not os.path.exists(dst):
+                    try:
+                        os.makedirs(os.path.dirname(dst), exist_ok=True)
+                        with urllib.request.urlopen("https://aljoudy2026.web.app" + u, timeout=60) as r:
+                            open(dst, "wb").write(r.read())
+                    except Exception:
+                        pass
+                if u.startswith("/img/c/") and os.path.exists(dst):
+                    _thumb(dst, os.path.basename(u))
     missing = [p.get("image") for p in out if isinstance(p.get("image"), str) and p["image"].startswith("/img/") and not os.path.exists(os.path.join(ROOT, p["image"].lstrip("/")))]
     missing += ["/img/t/" + os.path.splitext(os.path.basename(p["image"]))[0] + ".webp" for p in out if isinstance(p.get("image"), str) and p["image"].startswith("/img/c/") and not os.path.exists(os.path.join(ROOT, "img", "t", os.path.splitext(os.path.basename(p["image"]))[0] + ".webp"))]
     if missing:
