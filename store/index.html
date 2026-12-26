@@ -1533,7 +1533,7 @@ window.applyLive = function(raw) { try { const E = window.__liveEdits, D = windo
         // طوارئ: لو Firestore واقف (مثلاً حصة القراءة خلصت) حمّل نسخة الكتالوج الثابتة من الاستضافة
         const loadStaticCatalog = async () => {
           try {
-            const r = await fetch('/catalog.json');
+            const r = await fetch('/catalog.json', { cache: 'no-store' });
             if (!r.ok) return false;
             const raw = await r.json();
             if (!Array.isArray(raw) || !raw.length) return false;
@@ -1546,6 +1546,33 @@ window.applyLive = function(raw) { try { const E = window.__liveEdits, D = windo
 
         // عرض المنتجات فورًا من الكتالوج الثابت، من غير ما ننتظر تحميل Firebase (لو الـ CDN بطيء)
         loadStaticCatalog();
+        /* تحديث لحظي للكتالوج: لو الزائر فاتح المتجر من بدري، نراجع إصدار الكتالوج كل دقيقة
+           وعند رجوعه للصفحة، ونحدّث المنتجات في مكانها من غير ما يقفل ويفتح. */
+        let __catSig = '';
+        const __refreshCatalog = async () => {
+          try {
+            const mr = await fetch('/catalog-meta.json', { cache: 'no-store' });
+            if (!mr.ok) return;
+            const meta = await mr.json();
+            const sig = [meta.ver || '', meta.exportedAt || '', meta.count || ''].join('|');
+            if (!__catSig) { __catSig = sig; return; }
+            if (sig === __catSig) return;
+            const cr = await fetch('/catalog.json?v=' + encodeURIComponent(sig), { cache: 'no-store' });
+            if (!cr.ok) return;
+            const raw = await cr.json();
+            if (!Array.isArray(raw) || !raw.length) return;
+            __catSig = sig;
+            window.__exportedAt = Number(meta.exportedAt) || window.__exportedAt || 0;
+            window.__rawCat = raw;
+            products = prep(applyLive(raw));
+            window.__staticCatalog = true;
+            requestAnimationFrame(() => renderProducts());
+          } catch (e) {}
+        };
+        __refreshCatalog();
+        setInterval(__refreshCatalog, 60000);
+        document.addEventListener('visibilitychange', () => { if (!document.hidden) __refreshCatalog(); });
+        window.addEventListener('focus', __refreshCatalog);
 
       try {
         if (!(await loadFirebase())) { console.error("Firebase failed to load"); if (!(await loadStaticCatalog())) renderProducts(); return; }

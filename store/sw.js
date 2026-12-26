@@ -1,5 +1,5 @@
 /* Service worker بسيط: الشبكة أولًا، ولو مفيش نت يعرض آخر نسخة محفوظة من الصفحة */
-const CACHE = "aljoudy-v2";
+const CACHE = "aljoudy-v3";
 const CORE = ["/", "/manifest.webmanifest", "/icon-192.png", "/icon-512.png"];
 
 self.addEventListener("install", e => {
