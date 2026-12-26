@@ -153,7 +153,7 @@ def run():
         if isinstance(o, dict) and o.get("image"): o["image"] = externalize(o["image"])
     ensure_assets()
     _cat = os.path.join(ROOT, "catalog.json")
-    _stale = (not os.path.exists(_cat)) or ("data:image" in open(_cat, encoding="utf-8", errors="ignore").read()) or (not os.path.isdir(os.path.join(ROOT, "img", "t"))) or (not os.path.exists(os.path.join(ROOT, "aljoudy-og-1200x630.jpg")))
+    _stale = (not os.path.exists(_cat)) or ("data:image" in open(_cat, encoding="utf-8", errors="ignore").read()) or (not os.path.isdir(os.path.join(ROOT, "img", "t"))) or (not os.path.exists(os.path.join(ROOT, "aljoudy-og-1200x630.jpg"))) or (not os.path.isdir(os.path.join(ROOT, "p")))
     if not _stale and ALLOWLIST:
         try:
             _ids = {p.get("id") for p in json.load(open(_cat))}
@@ -233,6 +233,31 @@ def run():
         print("refusing: missing image files", missing[:5]); return "refused"
     if len(out) < 50:  # sanity: never publish a truncated catalog
         print("refusing: only", len(out), "products"); return "refused"
+    # Product share pages /p/<id>.html: OG tags for WhatsApp/Facebook + redirect to the product.
+    import html as _html
+    _pdir = os.path.join(ROOT, "p"); os.makedirs(_pdir, exist_ok=True)
+    for _prod in out:
+        _id = str(_prod.get("id") or "")
+        if not _id or "/" in _id or ".." in _id: continue
+        _name = _html.escape(str(_prod.get("name") or "الچودي"))
+        _price = _prod.get("price") or 0
+        _desc = _html.escape((str(_prod.get("description") or "") + f" السعر {_price} ج.م | الچودي للمفروشات الملكية").strip())
+        _img = _prod.get("image") or ((_prod.get("images") or [""])[0] if _prod.get("images") else "")
+        _imgurl = ("https://aljoudy2026.web.app" + _img) if isinstance(_img, str) and _img.startswith("/") else "https://aljoudy2026.web.app/aljoudy-og-1200x630.jpg"
+        _url = "https://aljoudy2026.web.app/p/" + _id + ".html"
+        _target = "https://aljoudy2026.web.app/#p=" + _id
+        _page = ("<!DOCTYPE html><html lang=\"ar\" dir=\"rtl\"><head><meta charset=\"utf-8\">"
+          f"<title>{_name} | الچودي</title>"
+          f"<meta property=\"og:type\" content=\"product\"><meta property=\"og:site_name\" content=\"الچودي\">"
+          f"<meta property=\"og:title\" content=\"{_name} — {_price} ج.م\">"
+          f"<meta property=\"og:description\" content=\"{_desc}\">"
+          f"<meta property=\"og:url\" content=\"{_url}\">"
+          f"<meta property=\"og:image\" content=\"{_imgurl}\">"
+          f"<meta name=\"twitter:card\" content=\"summary_large_image\">"
+          f"<meta http-equiv=\"refresh\" content=\"0;url={_target}\">"
+          f"</head><body><script>location.replace({json.dumps(_target)})</script>"
+          f"<a href=\"{_target}\">{_name}</a></body></html>")
+        open(os.path.join(_pdir, _id + ".html"), "w", encoding="utf-8").write(_page)
     json.dump(out, open(os.path.join(ROOT, "catalog.json"), "w"), ensure_ascii=False, separators=(",", ":"))
     json.dump({"ver": ver, "count": len(out), "settings": sdict, "exportedAt": started}, open(mp, "w"), ensure_ascii=False)
     print("changed", ver, len(out))
