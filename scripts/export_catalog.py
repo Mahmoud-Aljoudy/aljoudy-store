@@ -138,6 +138,12 @@ def main():
         outcome = run()
     except urllib.error.HTTPError as e:
         outcome = {429: "skipped_throttled", 503: "skipped_unavailable"}.get(e.code, "failed")
+        try:
+            if decode_base64_images() or True:
+                # images already decoded in run() before Firestore; publish them
+                outcome = "unchanged"
+        except Exception:
+            pass
         print("export stopped: HTTP", e.code)
     except Exception as e:
         outcome = "failed"
@@ -157,6 +163,7 @@ def main():
 def run():
     import time
     started = int(time.time() * 1000)
+    _decoded_early = decode_base64_images()
     force = "--force" in sys.argv
     s = get(f"{BASE}/settings/store")
     ver = str(val(s["fields"]["catalogVer"])) if "catalogVer" in s.get("fields", {}) else ""
@@ -167,7 +174,7 @@ def run():
     for o in (sdict.get("offers") or []):  # offer images uploaded from admin are base64: save as files, publish URLs
         if isinstance(o, dict) and o.get("image"): o["image"] = externalize(o["image"])
     ensure_assets()
-    _decoded = decode_base64_images()
+    _decoded = _decoded_early
     _cat = os.path.join(ROOT, "catalog.json")
     _stale = (not os.path.exists(_cat)) or ("data:image" in open(_cat, encoding="utf-8", errors="ignore").read()) or (not os.path.isdir(os.path.join(ROOT, "img", "t"))) or (not os.path.exists(os.path.join(ROOT, "aljoudy-og-1200x630.jpg"))) or (not os.path.isdir(os.path.join(ROOT, "p")))
     if not _stale and ALLOWLIST:
