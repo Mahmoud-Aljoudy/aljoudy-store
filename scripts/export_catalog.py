@@ -109,6 +109,21 @@ def ensure_assets():
             canvas.save(og, quality=85)
         except Exception:
             pass
+
+def decode_base64_images():
+    """Repair image files accidentally stored as base64 text (connector limitation)."""
+    changed=False
+    for root,_,files in os.walk(ROOT):
+        for fn in files:
+            if not fn.lower().endswith((".jpg",".jpeg",".webp",".png")): continue
+            path=os.path.join(root,fn)
+            try: data=open(path,"rb").read().strip()
+            except Exception: continue
+            try: raw=base64.b64decode(data,validate=True)
+            except Exception: continue
+            if raw[:3]==b"\xff\xd8\xff" or raw[:4]==b"RIFF" or raw[:8]==b"\x89PNG\r\n\x1a\n":
+                open(path,"wb").write(raw); changed=True
+    return changed
 OUTCOME_MESSAGES = {
     "unchanged": "The catalog data is current. Checking for eligible file changes.",
     "settings_only": "Prepared updated settings. This does not verify Hosting publication.",
@@ -152,6 +167,7 @@ def run():
     for o in (sdict.get("offers") or []):  # offer images uploaded from admin are base64: save as files, publish URLs
         if isinstance(o, dict) and o.get("image"): o["image"] = externalize(o["image"])
     ensure_assets()
+    _decoded = decode_base64_images()
     _cat = os.path.join(ROOT, "catalog.json")
     _stale = (not os.path.exists(_cat)) or ("data:image" in open(_cat, encoding="utf-8", errors="ignore").read()) or (not os.path.isdir(os.path.join(ROOT, "img", "t"))) or (not os.path.exists(os.path.join(ROOT, "aljoudy-og-1200x630.jpg"))) or (not os.path.isdir(os.path.join(ROOT, "p")))
     if not _stale and ALLOWLIST:
@@ -160,6 +176,7 @@ def run():
             _stale = any(not eligible(i) for i in _ids) or any(m.get("id") not in _ids for m in MANUAL)
         except Exception:
             _stale = True
+    if _decoded: _stale = True
     if not force and not _stale and ver and old.get("ver") == ver:
         if old.get("settings") == sdict:
             print("unchanged", ver); return "unchanged"
